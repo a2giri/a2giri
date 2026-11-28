@@ -1,0 +1,3169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebCraft Blocks Pro Enhanced - 高機能Webサイトビルダー</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Zen Kaku Gothic New', 'Noto Sans JP', 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+        }
+        .block-item { cursor: grab; transition: transform 0.1s ease, box-shadow 0.1s ease; position: relative; }
+        .block-item:active { cursor: grabbing; }
+        .bg-block-event { background-color: #FFBF00; color: #332200; }
+        .bg-block-ui { background-color: #9966FF; color: #FFFFFF; }
+        .bg-block-style { background-color: #E6007A; color: #FFFFFF; }
+        .bg-block-control { background-color: #FFAB19; color: #332200; }
+        .bg-block-var { background-color: #FF6680; color: #FFFFFF; }
+        .bg-block-net { background-color: #4C97FF; color: #FFFFFF; }
+        .bg-block-sensor { background-color: #0FBD8C; color: #FFFFFF; }
+        .bg-block-game { background-color: #FF8000; color: #FFFFFF; }
+        .bg-block-anim { background-color: #00C4B4; color: #003330; }
+        .bg-block-json { background-color: #6366F1; color: #FFFFFF; }
+        .bg-block-math { background-color: #59C059; color: #003300; }
+        .bg-block-bool { background-color: #FF8C1A; color: #3b1a00; }
+
+        /* Scratch-like blocks */
+        .scratch-block {
+            position: relative;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 12px;
+            color: #fff;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.25);
+            user-select: none;
+        }
+        .scratch-block.hat {
+            border-radius: 16px 16px 8px 8px;
+            padding-top: 14px;
+        }
+        .scratch-block.hat::before {
+            content: '';
+            position: absolute;
+            top: -6px; left: 16px;
+            width: 48px; height: 12px;
+            background: inherit;
+            border-radius: 12px 12px 0 0;
+        }
+        .scratch-block.stack {
+            margin-top: -4px;
+        }
+        .scratch-notch {
+            position: absolute;
+            bottom: -6px; left: 16px;
+            width: 20px; height: 8px;
+            background: inherit;
+            border-radius: 0 0 6px 6px;
+            z-index: 2;
+        }
+        .scratch-head {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px 12px;
+            min-height: 36px;
+        }
+        .scratch-mouth {
+            margin: 0 8px;
+            padding: 8px 6px 8px 12px;
+            min-height: 40px;
+            background: rgba(0,0,0,0.18);
+            border-radius: 6px;
+            border: 2px dashed rgba(255,255,255,0.25);
+        }
+        .scratch-mouth.drop-active {
+            border-color: #fbbf24;
+            background: rgba(251,191,36,0.15);
+        }
+        .scratch-mouth-label {
+            font-size: 10px;
+            opacity: 0.7;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        .scratch-foot {
+            padding: 6px 12px 10px;
+            font-size: 11px;
+            opacity: 0.9;
+        }
+        .scratch-block input, .scratch-block select {
+            background: rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 999px;
+            color: #fff;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            outline: none;
+            max-width: 140px;
+        }
+        .scratch-block input:focus, .scratch-block select:focus {
+            border-color: #fff;
+            background: rgba(0,0,0,0.5);
+        }
+        .scratch-workspace-drop {
+            min-height: 120px;
+            border: 2px dashed #475569;
+            border-radius: 12px;
+            padding: 12px;
+            transition: 0.15s;
+        }
+        .scratch-workspace-drop.drop-active {
+            border-color: #818cf8;
+            background: rgba(99,102,241,0.08);
+        }
+        .scratch-delete {
+            opacity: 0.5;
+            cursor: pointer;
+            margin-left: auto;
+            padding: 2px 6px;
+        }
+        .scratch-delete:hover { opacity: 1; }
+        .scratch-palette-item {
+            cursor: grab;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-weight: 700;
+            font-size: 11px;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        }
+        .scratch-palette-item:active { cursor: grabbing; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .bg-grid-pattern {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        .viewport-frame { transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .dragging { opacity: 0.45; transform: scale(0.98); }
+        .drop-target-active {
+            border: 2px dashed #3b82f6 !important;
+            background-color: rgba(59, 130, 246, 0.08) !important;
+        }
+        .drop-indicator {
+            height: 4px;
+            background: #3b82f6;
+            border-radius: 2px;
+            margin: 2px 0;
+            box-shadow: 0 0 8px rgba(59,130,246,0.6);
+        }
+        .component-wrapper {
+            position: relative;
+            transition: box-shadow 0.15s, outline 0.15s;
+        }
+        .component-wrapper.selected {
+            outline: 2px solid #6366f1;
+            outline-offset: 2px;
+            box-shadow: 0 0 0 4px rgba(99,102,241,0.15);
+        }
+        .component-wrapper:hover:not(.selected) {
+            outline: 1px dashed #94a3b8;
+            outline-offset: 1px;
+        }
+        .component-toolbar {
+            position: absolute;
+            top: -32px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 40;
+            white-space: nowrap;
+        }
+        .component-wrapper.selected .component-toolbar,
+        .component-wrapper:hover .component-toolbar {
+            display: flex;
+        }
+        .inline-edit {
+            outline: 2px solid #6366f1;
+            outline-offset: 2px;
+            background: #fff;
+            min-width: 40px;
+        }
+        .empty-drop-zone {
+            min-height: 48px;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 11px;
+            transition: all 0.15s;
+        }
+        .empty-drop-zone.drop-target-active {
+            border-color: #3b82f6;
+            background: rgba(59,130,246,0.06);
+            color: #3b82f6;
+        }
+        .palette-item {
+            cursor: grab;
+            transition: all 0.12s;
+        }
+        .palette-item:active { cursor: grabbing; }
+        .palette-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .preset-card {
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .preset-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+        }
+        .tab-btn.active {
+            background: #4f46e5;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Header -->
+    <header class="h-14 bg-slate-800 border-b border-slate-700 flex items-center justify-between px-4 shrink-0 z-30">
+        <div class="flex items-center space-x-3">
+            <div class="flex items-center space-x-2 bg-gradient-to-r from-amber-500 via-indigo-600 to-purple-600 px-3 py-1.5 rounded-lg text-white font-bold tracking-wide text-sm shadow-md">
+                <i class="fa-solid fa-cube text-lg"></i>
+                <span>WebCraft Blocks Pro</span>
+                <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded">Enhanced</span>
+            </div>
+            <input id="project-title" type="text" value="マイウェブサイト" class="bg-slate-700 border border-slate-600 rounded px-2 py-1 text-sm font-medium focus:outline-none focus:border-indigo-500 text-slate-100 w-40 sm:w-56 transition">
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <div class="bg-slate-900 p-1 rounded-lg border border-slate-700 flex text-xs font-semibold">
+                <button id="mode-design-btn" onclick="switchMode('design')" class="px-3 py-1.5 rounded-md flex items-center space-x-1.5 bg-indigo-600 text-white shadow">
+                    <i class="fa-solid fa-compass-drafting"></i><span class="hidden md:inline">デザイン</span>
+                </button>
+                <button id="mode-blocks-btn" onclick="switchMode('blocks')" class="px-3 py-1.5 rounded-md flex items-center space-x-1.5 text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-puzzle-piece"></i><span class="hidden md:inline">ブロック</span>
+                </button>
+                <button id="mode-preview-btn" onclick="switchMode('preview')" class="px-3 py-1.5 rounded-md flex items-center space-x-1.5 text-slate-400 hover:text-emerald-400 transition">
+                    <i class="fa-solid fa-play"></i><span class="hidden md:inline">プレビュー</span>
+                </button>
+            </div>
+            <div class="h-5 w-px bg-slate-700 mx-1"></div>
+            <div class="hidden sm:flex bg-slate-900 p-1 rounded-lg border border-slate-700 text-xs text-slate-400">
+                <button title="PC" onclick="setViewport('desktop')" id="vp-desktop" class="p-1.5 rounded bg-slate-700 text-white"><i class="fa-solid fa-desktop"></i></button>
+                <button title="タブレット" onclick="setViewport('tablet')" id="vp-tablet" class="p-1.5 rounded hover:text-white"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                <button title="スマホ" onclick="setViewport('mobile')" id="vp-mobile" class="p-1.5 rounded hover:text-white"><i class="fa-solid fa-mobile-screen-button"></i></button>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-1.5 text-xs">
+            <div class="flex items-center bg-slate-700 rounded border border-slate-600">
+                <button onclick="undo()" title="元に戻す (Ctrl+Z)" class="p-1.5 hover:bg-slate-600 text-slate-300 rounded-l"><i class="fa-solid fa-rotate-left"></i></button>
+                <button onclick="redo()" title="やり直す (Ctrl+Y)" class="p-1.5 hover:bg-slate-600 text-slate-300 rounded-r border-l border-slate-600"><i class="fa-solid fa-rotate-right"></i></button>
+            </div>
+            <select id="page-selector" onchange="changePage(this.value)" class="bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-200 focus:outline-none max-w-[140px]"></select>
+            <button onclick="addNewPage()" title="新しいページ" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded p-1.5 text-slate-200"><i class="fa-solid fa-plus"></i></button>
+            <button onclick="openPageSettings()" title="ページ設定" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded px-2 py-1.5 text-slate-200"><i class="fa-solid fa-gear text-slate-300"></i></button>
+            <button onclick="openPresetModal()" title="プリセット" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded px-2 py-1.5 text-slate-200"><i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400"></i></button>
+            <button onclick="openAssetManager()" title="アセット" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded px-2 py-1.5 text-slate-200"><i class="fa-solid fa-folder-open text-amber-400"></i></button>
+            <button onclick="saveProjectJSON()" title="保存" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded px-2 py-1.5 text-slate-200"><i class="fa-solid fa-floppy-disk text-blue-400"></i></button>
+            <button onclick="triggerProjectLoad()" title="読み込み" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded px-2 py-1.5 text-slate-200"><i class="fa-solid fa-file-import text-purple-400"></i></button>
+            <input type="file" id="project-file-input" class="hidden" accept=".json" onchange="loadProjectJSON(event)">
+            <div class="relative group">
+                <button class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 py-1.5 rounded flex items-center space-x-1 shadow">
+                    <i class="fa-solid fa-download"></i><span>書き出し</span><i class="fa-solid fa-chevron-down text-xs"></i>
+                </button>
+                <div class="absolute right-0 top-full mt-1 w-56 bg-slate-800 border border-slate-700 rounded shadow-xl hidden group-hover:block z-50 py-1 text-slate-200">
+                    <button onclick="exportSingleHTML()" class="w-full text-left px-3 py-2 hover:bg-slate-700 flex items-center space-x-2">
+                        <i class="fa-solid fa-code text-indigo-400"></i><span>単一HTML</span>
+                    </button>
+                    <button onclick="exportZIPPackage()" class="w-full text-left px-3 py-2 hover:bg-slate-700 flex items-center space-x-2 border-t border-slate-700">
+                        <i class="fa-solid fa-file-zipper text-amber-400"></i><span>ZIPパッケージ</span>
+                    </button>
+                    <button onclick="exportAllPagesZIP()" class="w-full text-left px-3 py-2 hover:bg-slate-700 flex items-center space-x-2 border-t border-slate-700">
+                        <i class="fa-solid fa-layer-group text-emerald-400"></i><span>全ページZIP</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- DESIGN MODE -->
+        <div id="workspace-design" class="flex-1 flex w-full h-full overflow-hidden">
+            <!-- Left Palette -->
+            <aside class="w-64 bg-slate-800 border-r border-slate-700 flex flex-col shrink-0">
+                <div class="p-3 border-b border-slate-700 font-bold text-xs uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                    <span><i class="fa-solid fa-cubes mr-1 text-indigo-400"></i> コンポーネント</span>
+                    <span class="text-[10px] bg-slate-700 px-1.5 py-0.5 rounded text-slate-300">D&D</span>
+                </div>
+                <div class="p-2 border-b border-slate-700">
+                    <input id="component-search" type="text" placeholder="検索..." oninput="filterComponents(this.value)" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div id="component-palette" class="flex-1 overflow-y-auto p-3 space-y-4 text-sm">
+                    <!-- Injected by JS -->
+                </div>
+            </aside>
+
+            <!-- Center Canvas -->
+            <main class="flex-1 bg-slate-950 p-4 overflow-auto flex justify-center items-start bg-grid-pattern relative">
+                <div id="viewport-container" class="viewport-frame bg-white text-slate-800 shadow-2xl rounded-lg min-h-[600px] my-4 overflow-hidden relative border border-slate-700 w-full max-w-4xl">
+                    <div class="bg-slate-100 border-b border-slate-200 px-3 py-1.5 flex items-center justify-between text-xs text-slate-500 font-mono select-none">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-green-400"></span>
+                            <span id="canvas-page-title" class="ml-2 font-semibold text-slate-700">Page: home</span>
+                        </div>
+                        <div id="viewport-dimensions-badge">100% Fluid / Desktop</div>
+                    </div>
+                    <div id="design-canvas" class="p-6 min-h-[550px] relative" onclick="deselectElement(event)"
+                         ondragover="handleCanvasDragOver(event)" ondrop="handleCanvasDrop(event)" ondragleave="handleCanvasDragLeave(event)">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right Properties -->
+            <aside class="w-80 bg-slate-800 border-l border-slate-700 flex flex-col shrink-0">
+                <div class="p-3 border-b border-slate-700 font-bold text-xs uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                    <span><i class="fa-solid fa-sliders mr-1 text-amber-400"></i> プロパティ</span>
+                    <div class="flex items-center space-x-1">
+                        <button onclick="duplicateSelected()" title="複製" class="text-indigo-400 hover:text-indigo-300 text-xs px-1.5 py-0.5 rounded bg-indigo-950/40 border border-indigo-800/50 hidden" id="prop-dup-btn"><i class="fa-solid fa-copy"></i></button>
+                        <button onclick="deleteSelectedElement()" title="削除" class="text-rose-400 hover:text-rose-300 text-xs px-1.5 py-0.5 rounded bg-rose-950/50 border border-rose-800/60 hidden" id="prop-delete-btn"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+                <div id="properties-panel" class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+                    <div class="text-slate-400 text-center py-10">
+                        <i class="fa-solid fa-arrow-pointer text-2xl mb-2 text-slate-600"></i>
+                        <p>要素を選択すると<br>プロパティを編集できます</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BLOCKS MODE -->
+        <div id="workspace-blocks" class="flex-1 flex w-full h-full overflow-hidden hidden">
+            <aside class="w-72 bg-slate-800 border-r border-slate-700 flex flex-col shrink-0">
+                <div class="p-2 border-b border-slate-700 flex overflow-x-auto space-x-1 text-xs">
+                    <button onclick="filterBlockCategory('all')" class="px-2.5 py-1 rounded bg-slate-700 text-white whitespace-nowrap">すべて</button>
+                    <button onclick="filterBlockCategory('event')" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 whitespace-nowrap">イベント</button>
+                    <button onclick="filterBlockCategory('ui')" class="px-2.5 py-1 rounded bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 whitespace-nowrap">UI</button>
+                    <button onclick="filterBlockCategory('control')" class="px-2.5 py-1 rounded bg-orange-500/20 text-orange-300 hover:bg-orange-500/30 whitespace-nowrap">制御</button>
+                    <button onclick="filterBlockCategory('math')" class="px-2.5 py-1 rounded bg-green-500/20 text-green-300 hover:bg-green-500/30 whitespace-nowrap">数値</button>
+                    <button onclick="filterBlockCategory('bool')" class="px-2.5 py-1 rounded bg-orange-400/20 text-orange-200 hover:bg-orange-400/30 whitespace-nowrap">条件</button>
+                    <button onclick="filterBlockCategory('var')" class="px-2.5 py-1 rounded bg-pink-500/20 text-pink-300 hover:bg-pink-500/30 whitespace-nowrap">変数</button>
+                    <button onclick="filterBlockCategory('net')" class="px-2.5 py-1 rounded bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 whitespace-nowrap">通信</button>
+                    <button onclick="filterBlockCategory('json')" class="px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 whitespace-nowrap">JSON</button>
+                    <button onclick="filterBlockCategory('anim')" class="px-2.5 py-1 rounded bg-teal-500/20 text-teal-300 hover:bg-teal-500/30 whitespace-nowrap">アニメ</button>
+                    <button onclick="filterBlockCategory('sensor')" class="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 whitespace-nowrap">センサー</button>
+                </div>
+                <div id="block-templates-list" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs"></div>
+            </aside>
+            <main class="flex-1 bg-slate-950 p-6 overflow-auto bg-grid-pattern relative flex flex-col">
+                <div class="mb-3 flex items-center justify-between text-xs bg-slate-800/80 backdrop-blur p-2.5 rounded-lg border border-slate-700">
+                    <div class="flex items-center space-x-2 text-slate-300">
+                        <i class="fa-solid fa-puzzle-piece text-amber-400"></i>
+                        <span>スクリプト（Scratch風）</span>
+                        <span class="text-[10px] text-slate-500 hidden sm:inline">帽子の中にブロックをドロップ</span>
+                    </div>
+                    <button onclick="clearBlocks()" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700 px-2.5 py-1 rounded">
+                        <i class="fa-solid fa-trash-can mr-1"></i>全消去
+                    </button>
+                </div>
+                <div id="blocks-script-workspace" class="flex-1 border-2 border-dashed border-slate-700 rounded-xl p-4 min-h-[500px] space-y-3 overflow-y-auto bg-slate-900/50"></div>
+            </main>
+            <aside class="w-80 bg-slate-900 border-l border-slate-700 flex flex-col shrink-0">
+                <div class="p-3 border-b border-slate-700 font-bold text-xs uppercase tracking-wider text-slate-400">
+                    <i class="fa-solid fa-code mr-1 text-emerald-400"></i> 生成コード (JS)
+                </div>
+                <div class="flex-1 p-3 overflow-auto font-mono text-xs text-emerald-400 bg-slate-950">
+                    <pre id="generated-js-code" class="whitespace-pre-wrap">// ブロックをつなぐとコードが生成されます</pre>
+                </div>
+            </aside>
+        </div>
+
+        <!-- PREVIEW MODE -->
+        <div id="workspace-preview" class="flex-1 flex flex-col w-full h-full bg-slate-950 overflow-hidden hidden">
+            <div class="bg-slate-800 border-b border-slate-700 px-4 py-2 flex items-center justify-between text-xs">
+                <div class="flex items-center space-x-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">● ライブプレビュー</span>
+                    <span class="text-slate-400">実際の動作を確認できます</span>
+                </div>
+                <button onclick="reloadPreview()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1 rounded flex items-center space-x-1">
+                    <i class="fa-solid fa-rotate-right mr-1"></i>再読み込み
+                </button>
+            </div>
+            <div class="flex-1 p-4 overflow-auto flex justify-center bg-grid-pattern">
+                <iframe id="preview-iframe" class="bg-white rounded-lg shadow-2xl border border-slate-700 w-full max-w-4xl h-full min-h-[600px] transition-all duration-300"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Asset Modal -->
+    <div id="asset-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-xl w-full max-w-xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <h3 class="font-bold text-slate-100 flex items-center"><i class="fa-solid fa-folder-open text-amber-400 mr-2"></i> アセット管理</h3>
+                <button onclick="closeAssetManager()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="border-2 border-dashed border-slate-600 hover:border-indigo-500 rounded-lg p-6 text-center cursor-pointer bg-slate-900/40" onclick="document.getElementById('asset-file-input').click()">
+                <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-400 mb-2 block"></i>
+                <p class="text-sm text-slate-200">画像・音声・動画をアップロード</p>
+                <input type="file" id="asset-file-input" class="hidden" multiple accept="image/*,audio/*,video/*" onchange="handleAssetUpload(event)">
+            </div>
+            <div id="assets-list" class="max-h-60 overflow-y-auto space-y-2 text-xs"></div>
+            <div class="flex justify-end pt-2 border-t border-slate-700">
+                <button onclick="closeAssetManager()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-xs font-semibold text-slate-200">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page Settings Modal -->
+    <div id="page-settings-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-xl w-full max-w-lg p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <h3 class="font-bold text-slate-100 flex items-center"><i class="fa-solid fa-gear text-slate-300 mr-2"></i> ページ設定</h3>
+                <button onclick="closePageSettings()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1">ページタイトル</label>
+                    <input id="ps-title" type="text" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">SEO メタ説明</label>
+                    <textarea id="ps-desc" rows="2" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 focus:outline-none focus:border-indigo-500" placeholder="ページの説明文（検索エンジン用）"></textarea>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">背景色</label>
+                    <input id="ps-bg" type="color" value="#ffffff" class="w-full h-9 bg-slate-700 border border-slate-600 rounded cursor-pointer">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">最大幅 (max-width)</label>
+                    <select id="ps-maxw" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100">
+                        <option value="100%">フル幅 (100%)</option>
+                        <option value="1280px">ワイド (1280px)</option>
+                        <option value="1024px">標準 (1024px)</option>
+                        <option value="768px">狭め (768px)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">余白 (padding)</label>
+                    <input id="ps-pad" type="text" value="24px" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">フォント</label>
+                    <select id="ps-font" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100">
+                        <option value="'Zen Kaku Gothic New', sans-serif">Zen Kaku Gothic</option>
+                        <option value="'Noto Sans JP', sans-serif">Noto Sans JP</option>
+                        <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans</option>
+                        <option value="system-ui, sans-serif">システム標準</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">カスタムCSS</label>
+                    <textarea id="ps-customcss" rows="4" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-slate-100 font-mono text-[11px]" placeholder="/* 追加のCSSをここに */"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-700">
+                <button onclick="closePageSettings()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-xs font-semibold text-slate-200">キャンセル</button>
+                <button onclick="applyPageSettings()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded text-xs font-semibold text-white">適用</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preset Modal -->
+    <div id="preset-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-xl w-full max-w-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <h3 class="font-bold text-slate-100 flex items-center"><i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400 mr-2"></i> プリセットセクション</h3>
+                <button onclick="closePresetModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-400">よく使うレイアウトをワンクリックで追加できます</p>
+            <div id="preset-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            <div class="flex justify-end pt-2 border-t border-slate-700">
+                <button onclick="closePresetModal()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-xs font-semibold text-slate-200">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===================== STATE =====================
+        let project = {
+            title: "マイウェブサイト",
+            activePage: "home",
+            pages: {
+                "home": {
+                    title: "ホーム",
+                    description: "",
+                    components: [],
+                    settings: {
+                        backgroundColor: "#ffffff",
+                        maxWidth: "100%",
+                        padding: "24px",
+                        fontFamily: "'Zen Kaku Gothic New', sans-serif",
+                        customCSS: ""
+                    }
+                }
+            },
+            blocks: [],
+            assets: []
+        };
+
+        let selectedElementId = null;
+        let currentMode = 'design';
+        let currentViewport = 'desktop';
+        let undoStack = [];
+        let redoStack = [];
+        let dragData = null;
+
+        // ===================== COMPONENT DEFINITIONS =====================
+        const COMPONENT_DEFS = [
+            // Text
+            { type: 'heading', label: '見出し', icon: 'fa-heading', color: 'text-indigo-400', cat: 'text' },
+            { type: 'paragraph', label: '文章', icon: 'fa-paragraph', color: 'text-indigo-400', cat: 'text' },
+            { type: 'button', label: 'ボタン', icon: 'fa-hand-pointer', color: 'text-amber-400', cat: 'text' },
+            { type: 'link', label: 'リンク', icon: 'fa-link', color: 'text-blue-400', cat: 'text' },
+            { type: 'list', label: 'リスト', icon: 'fa-list-ul', color: 'text-teal-400', cat: 'text' },
+            { type: 'quote', label: '引用', icon: 'fa-quote-left', color: 'text-violet-400', cat: 'text' },
+            { type: 'code', label: 'コード', icon: 'fa-code', color: 'text-cyan-400', cat: 'text' },
+            { type: 'badge', label: 'バッジ', icon: 'fa-tag', color: 'text-pink-400', cat: 'text' },
+            // Media
+            { type: 'image', label: '画像', icon: 'fa-image', color: 'text-emerald-400', cat: 'media' },
+            { type: 'video', label: '動画', icon: 'fa-video', color: 'text-rose-400', cat: 'media' },
+            { type: 'audio', label: '音声', icon: 'fa-volume-high', color: 'text-cyan-400', cat: 'media' },
+            { type: 'icon', label: 'アイコン', icon: 'fa-icons', color: 'text-purple-400', cat: 'media' },
+            // Layout
+            { type: 'section', label: 'セクション', icon: 'fa-square', color: 'text-sky-400', cat: 'layout' },
+            { type: 'container', label: 'コンテナ', icon: 'fa-box', color: 'text-yellow-400', cat: 'layout' },
+            { type: 'row', label: '横並び', icon: 'fa-table-columns', color: 'text-yellow-400', cat: 'layout' },
+            { type: 'grid', label: 'グリッド', icon: 'fa-th', color: 'text-lime-400', cat: 'layout' },
+            { type: 'card', label: 'カード', icon: 'fa-id-card', color: 'text-orange-400', cat: 'layout' },
+            { type: 'hero', label: 'ヒーロー', icon: 'fa-panorama', color: 'text-pink-400', cat: 'layout' },
+            { type: 'spacer', label: 'スペース', icon: 'fa-arrows-up-down', color: 'text-slate-400', cat: 'layout' },
+            { type: 'divider', label: '区切り線', icon: 'fa-minus', color: 'text-slate-400', cat: 'layout' },
+            { type: 'navbar', label: 'ナビバー', icon: 'fa-bars', color: 'text-indigo-300', cat: 'layout' },
+            { type: 'footer', label: 'フッター', icon: 'fa-shoe-prints', color: 'text-slate-300', cat: 'layout' },
+            // Interactive
+            { type: 'alert', label: 'アラート', icon: 'fa-bell', color: 'text-amber-300', cat: 'interactive' },
+            { type: 'progress', label: 'プログレス', icon: 'fa-bars-progress', color: 'text-green-400', cat: 'interactive' },
+            { type: 'accordion', label: 'アコーディオン', icon: 'fa-layer-group', color: 'text-fuchsia-400', cat: 'interactive' },
+            { type: 'tabs', label: 'タブ', icon: 'fa-folder', color: 'text-blue-300', cat: 'interactive' },
+            { type: 'modal', label: 'モーダル', icon: 'fa-window-maximize', color: 'text-rose-300', cat: 'interactive' },
+            { type: 'cta', label: 'CTA', icon: 'fa-bullhorn', color: 'text-orange-300', cat: 'interactive' },
+            // Form
+            { type: 'input', label: '入力欄', icon: 'fa-pen-to-square', color: 'text-teal-400', cat: 'form' },
+            { type: 'textarea', label: 'テキスト領域', icon: 'fa-align-left', color: 'text-teal-400', cat: 'form' },
+            { type: 'select', label: 'セレクト', icon: 'fa-caret-down', color: 'text-teal-300', cat: 'form' },
+            { type: 'checkbox', label: 'チェック', icon: 'fa-square-check', color: 'text-teal-300', cat: 'form' },
+            { type: 'table', label: 'テーブル', icon: 'fa-table', color: 'text-cyan-400', cat: 'form' },
+            // Embed
+            { type: 'map', label: '地図/埋込', icon: 'fa-map-location-dot', color: 'text-red-400', cat: 'embed' },
+            { type: 'gamecanvas', label: 'ゲームCanvas', icon: 'fa-gamepad', color: 'text-fuchsia-400', cat: 'embed' },
+            { type: 'pricing', label: '価格カード', icon: 'fa-yen-sign', color: 'text-emerald-300', cat: 'embed' },
+        ];
+
+        // ===================== UTILS =====================
+        function saveState() {
+            if (undoStack.length > 40) undoStack.shift();
+            undoStack.push(JSON.stringify(project));
+            redoStack = [];
+        }
+        function undo() {
+            if (!undoStack.length) return;
+            redoStack.push(JSON.stringify(project));
+            project = JSON.parse(undoStack.pop());
+            selectedElementId = null;
+            refreshAll();
+        }
+        function redo() {
+            if (!redoStack.length) return;
+            undoStack.push(JSON.stringify(project));
+            project = JSON.parse(redoStack.pop());
+            selectedElementId = null;
+            refreshAll();
+        }
+        function refreshAll() {
+            renderPageSelector();
+            renderCanvas();
+            renderPropertiesPanel();
+            renderBlocksWorkspace();
+            applyPageVisualSettings();
+        }
+
+        function getActivePage() {
+            return project.pages[project.activePage];
+        }
+
+        function findComponent(id, list = null) {
+            const comps = list || getActivePage().components;
+            for (const c of comps) {
+                if (c.id === id) return { comp: c, parent: null, list: comps };
+                if (c.children && c.children.length) {
+                    const found = findComponent(id, c.children);
+                    if (found) return { ...found, parent: c };
+                }
+            }
+            return null;
+        }
+
+        function generateId(type) {
+            return `elem_${type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+
+        // ===================== CREATE COMPONENT =====================
+        function createComponentData(type) {
+            const id = generateId(type);
+            const base = {
+                id,
+                type,
+                styles: {
+                    color: '#1e293b',
+                    fontSize: '16px',
+                    backgroundColor: 'transparent',
+                    padding: '8px',
+                    margin: '0 0 12px 0',
+                    borderRadius: '6px',
+                    textAlign: 'left',
+                    width: '100%',
+                    boxSizing: 'border-box'
+                }
+            };
+
+            switch (type) {
+                case 'heading':
+                    return { ...base, content: '新しい見出し', level: 'h2',
+                        styles: { ...base.styles, fontSize: '28px', fontWeight: '700', margin: '0 0 16px 0' } };
+                case 'paragraph':
+                    return { ...base, content: 'ここに文章を入力します。ダブルクリックで直接編集できます。' };
+                case 'button':
+                    return { ...base, content: 'クリックしてください', href: '', target: '_self',
+                        styles: { ...base.styles, backgroundColor: '#4f46e5', color: '#ffffff', padding: '12px 24px',
+                            borderRadius: '8px', textAlign: 'center', display: 'inline-block', width: 'auto', cursor: 'pointer', border: 'none', textDecoration: 'none' } };
+                case 'link':
+                    return { ...base, content: 'リンクテキスト', href: 'https://example.com',
+                        styles: { ...base.styles, color: '#2563eb', textDecoration: 'underline' } };
+                case 'list':
+                    return { ...base, items: ['項目1', '項目2', '項目3'], listType: 'ul' };
+                case 'quote':
+                    return { ...base, content: '素晴らしい引用文がここに入ります。', author: '著者名',
+                        styles: { ...base.styles, borderLeft: '4px solid #6366f1', padding: '16px 20px', backgroundColor: '#f8fafc', fontStyle: 'italic', color: '#475569' } };
+                case 'code':
+                    return { ...base, content: 'console.log("Hello World");', language: 'javascript',
+                        styles: { ...base.styles, backgroundColor: '#0f172a', color: '#e2e8f0', padding: '16px', borderRadius: '8px', fontFamily: 'monospace', fontSize: '14px', overflowX: 'auto' } };
+                case 'badge':
+                    return { ...base, content: 'NEW',
+                        styles: { ...base.styles, backgroundColor: '#4f46e5', color: '#fff', padding: '4px 10px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', display: 'inline-block', width: 'auto' } };
+                case 'image':
+                    return { ...base, src: 'https://placehold.co/800x400/6366f1/ffffff?text=Image', alt: '画像',
+                        styles: { ...base.styles, padding: '0', borderRadius: '8px', overflow: 'hidden' } };
+                case 'video':
+                    return { ...base, src: 'https://www.w3schools.com/html/mov_bbb.mp4',
+                        styles: { ...base.styles, padding: '0' } };
+                case 'audio':
+                    return { ...base, src: 'https://www.w3schools.com/html/horse.mp3' };
+                case 'icon':
+                    return { ...base, iconClass: 'fa-solid fa-star', iconSize: '32px',
+                        styles: { ...base.styles, color: '#f59e0b', textAlign: 'center', fontSize: '32px' } };
+                case 'section':
+                    return { ...base, children: [],
+                        styles: { ...base.styles, padding: '48px 24px', backgroundColor: '#f8fafc' } };
+                case 'container':
+                    return { ...base, children: [],
+                        styles: { ...base.styles, padding: '20px', backgroundColor: 'transparent' } };
+                case 'row':
+                    return { ...base, children: [],
+                        styles: { ...base.styles, display: 'flex', gap: '16px', flexWrap: 'wrap', padding: '12px', backgroundColor: 'transparent' } };
+                case 'grid':
+                    return { ...base, children: [], columns: 3, gap: '16px',
+                        styles: { ...base.styles, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', padding: '16px', backgroundColor: 'transparent' } };
+                case 'card':
+                    return { ...base, children: [],
+                        styles: { ...base.styles, backgroundColor: '#ffffff', border: '1px solid #e2e8f0',
+                            borderRadius: '12px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.06)' } };
+                case 'hero':
+                    return { ...base, content: 'ヒーロータイトル', subtitle: 'サブタイトルをここに',
+                        styles: { ...base.styles, backgroundColor: '#4f46e5', color: '#ffffff', padding: '64px 32px',
+                            textAlign: 'center', borderRadius: '12px', fontSize: '36px', fontWeight: '700' } };
+                case 'spacer':
+                    return { ...base, height: '40px', styles: { ...base.styles, padding: '0', margin: '0' } };
+                case 'divider':
+                    return { ...base, styles: { ...base.styles, border: 'none', borderTop: '1px solid #e2e8f0',
+                            padding: '0', margin: '16px 0', height: '1px' } };
+                case 'input':
+                    return { ...base, placeholder: '入力してください...', value: '',
+                        styles: { ...base.styles, border: '1px solid #cbd5e1', padding: '10px 14px', borderRadius: '8px', backgroundColor: '#fff' } };
+                case 'textarea':
+                    return { ...base, placeholder: 'メッセージを入力...', rows: 4,
+                        styles: { ...base.styles, border: '1px solid #cbd5e1', padding: '10px 14px', borderRadius: '8px', backgroundColor: '#fff' } };
+                case 'select':
+                    return { ...base, options: ['選択肢1', '選択肢2', '選択肢3'],
+                        styles: { ...base.styles, border: '1px solid #cbd5e1', padding: '10px 14px', borderRadius: '8px', backgroundColor: '#fff' } };
+                case 'checkbox':
+                    return { ...base, label: '同意する', checked: false,
+                        styles: { ...base.styles, display: 'flex', alignItems: 'center', gap: '8px' } };
+                case 'table':
+                    return { ...base, rows: 3, cols: 3, data: [['見出し1','見出し2','見出し3'],['データ','データ','データ'],['データ','データ','データ']] };
+                case 'map':
+                    return { ...base, embedUrl: 'https://maps.google.com/maps?q=Tokyo&t=&z=13&ie=UTF8&iwloc=&output=embed',
+                        styles: { ...base.styles, padding: '0', height: '280px' } };
+                case 'gamecanvas':
+                    return { ...base, width: 480, height: 320,
+                        styles: { ...base.styles, backgroundColor: '#0f172a', padding: '0' } };
+                case 'navbar':
+                    return { ...base, brand: 'Brand', links: ['ホーム', 'について', 'お問い合わせ'],
+                        styles: { ...base.styles, backgroundColor: '#1e293b', color: '#ffffff', padding: '14px 24px',
+                            display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: '0' } };
+                case 'footer':
+                    return { ...base, content: '© 2026 My Website. All rights reserved.',
+                        styles: { ...base.styles, backgroundColor: '#0f172a', color: '#94a3b8', padding: '32px',
+                            textAlign: 'center', fontSize: '14px' } };
+                case 'alert':
+                    return { ...base, content: 'お知らせメッセージです', variant: 'info',
+                        styles: { ...base.styles, backgroundColor: '#eff6ff', color: '#1e40af', padding: '14px 18px', borderRadius: '8px', border: '1px solid #bfdbfe' } };
+                case 'progress':
+                    return { ...base, value: 65, label: '進捗 65%',
+                        styles: { ...base.styles, padding: '8px 0' } };
+                case 'accordion':
+                    return { ...base, items: [
+                        { title: '質問1', content: '回答内容がここに入ります。' },
+                        { title: '質問2', content: '別の回答内容です。' }
+                    ], styles: { ...base.styles, padding: '0' } };
+                case 'tabs':
+                    return { ...base, tabs: [
+                        { label: 'タブ1', content: 'タブ1の内容です。' },
+                        { label: 'タブ2', content: 'タブ2の内容です。' },
+                        { label: 'タブ3', content: 'タブ3の内容です。' }
+                    ], styles: { ...base.styles, padding: '0' } };
+                case 'modal':
+                    return { ...base, title: 'モーダルタイトル', content: 'モーダルの本文です。', triggerText: 'モーダルを開く',
+                        styles: { ...base.styles, padding: '0' } };
+                case 'cta':
+                    return { ...base, content: '今すぐ始めよう', subtitle: '特別なオファーをご用意しました', buttonText: '詳細を見る', href: '#',
+                        styles: { ...base.styles, backgroundColor: '#0f172a', color: '#fff', padding: '48px 32px', textAlign: 'center', borderRadius: '16px' } };
+                case 'pricing':
+                    return { ...base, planName: 'スタンダード', price: '¥980', period: '/月', features: ['機能A', '機能B', '機能C'], buttonText: '購入する',
+                        styles: { ...base.styles, backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '32px', textAlign: 'center', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' } };
+                default:
+                    return base;
+            }
+        }
+
+        // ===================== PALETTE =====================
+        function renderComponentPalette(filter = '') {
+            const container = document.getElementById('component-palette');
+            const cats = {
+                text: { title: 'テキスト & ボタン', icon: 'fa-font' },
+                media: { title: 'メディア', icon: 'fa-photo-film' },
+                layout: { title: 'レイアウト', icon: 'fa-boxes-packing' },
+                interactive: { title: 'インタラクティブ', icon: 'fa-hand-pointer' },
+                form: { title: 'フォーム', icon: 'fa-wpforms' },
+                embed: { title: '埋め込み・その他', icon: 'fa-globe' }
+            };
+            let html = '';
+            Object.keys(cats).forEach(catKey => {
+                const items = COMPONENT_DEFS.filter(d => d.cat === catKey && (!filter || d.label.includes(filter) || d.type.includes(filter)));
+                if (!items.length) return;
+                html += `<div><div class="text-xs font-semibold text-slate-400 mb-2 flex items-center"><i class="fa-solid ${cats[catKey].icon} mr-1.5"></i> ${cats[catKey].title}</div>
+                    <div class="grid grid-cols-2 gap-2">`;
+                items.forEach(d => {
+                    html += `<div class="palette-item bg-slate-700 hover:bg-slate-600 border border-slate-600 p-2.5 rounded text-center"
+                        draggable="true"
+                        ondragstart="handlePaletteDragStart(event, '${d.type}')"
+                        onclick="addComponent('${d.type}')">
+                        <i class="fa-solid ${d.icon} text-lg ${d.color} block mb-1"></i>
+                        <span class="text-xs">${d.label}</span>
+                    </div>`;
+                });
+                html += `</div></div>`;
+            });
+            container.innerHTML = html || '<p class="text-slate-500 text-center text-xs py-4">該当なし</p>';
+        }
+        function filterComponents(q) { renderComponentPalette(q.trim().toLowerCase()); }
+
+        // ===================== DRAG & DROP =====================
+        function handlePaletteDragStart(e, type) {
+            dragData = { source: 'palette', type };
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('text/plain', type);
+        }
+
+        function handleComponentDragStart(e, id) {
+            e.stopPropagation();
+            dragData = { source: 'reorder', id };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', id);
+            setTimeout(() => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('dragging');
+            }, 0);
+        }
+
+        function handleComponentDragEnd(e) {
+            document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+            document.querySelectorAll('.drop-target-active').forEach(el => el.classList.remove('drop-target-active'));
+            document.querySelectorAll('.drop-indicator').forEach(el => el.remove());
+            dragData = null;
+        }
+
+        function handleCanvasDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = dragData?.source === 'palette' ? 'copy' : 'move';
+            const canvas = document.getElementById('design-canvas');
+            if (!e.target.closest('.component-wrapper') && !e.target.closest('.empty-drop-zone')) {
+                canvas.classList.add('drop-target-active');
+            }
+        }
+        function handleCanvasDragLeave(e) {
+            if (e.target.id === 'design-canvas') {
+                e.target.classList.remove('drop-target-active');
+            }
+        }
+
+        function handleCanvasDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('design-canvas').classList.remove('drop-target-active');
+            if (!dragData) return;
+            if (e.target.closest('.empty-drop-zone') || e.target.closest('[data-drop-parent]')) return;
+
+            saveState();
+            if (dragData.source === 'palette') {
+                const comp = createComponentData(dragData.type);
+                getActivePage().components.push(comp);
+                selectedElementId = comp.id;
+            } else if (dragData.source === 'reorder') {
+                const found = findComponent(dragData.id);
+                if (found) {
+                    found.list.splice(found.list.indexOf(found.comp), 1);
+                    getActivePage().components.push(found.comp);
+                }
+            }
+            renderCanvas();
+            renderPropertiesPanel();
+            dragData = null;
+        }
+
+        function handleContainerDragOver(e, parentId) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.add('drop-target-active');
+        }
+        function handleContainerDragLeave(e) {
+            e.currentTarget.classList.remove('drop-target-active');
+        }
+        function handleContainerDrop(e, parentId) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.remove('drop-target-active');
+            if (!dragData) return;
+            saveState();
+
+            const parentFound = findComponent(parentId);
+            if (!parentFound || !parentFound.comp.children) return;
+
+            if (dragData.source === 'palette') {
+                const comp = createComponentData(dragData.type);
+                parentFound.comp.children.push(comp);
+                selectedElementId = comp.id;
+            } else if (dragData.source === 'reorder' && dragData.id !== parentId) {
+                const found = findComponent(dragData.id);
+                if (found) {
+                    let isDesc = false;
+                    function checkDesc(list) {
+                        for (const c of list) {
+                            if (c.id === parentId) { isDesc = true; return; }
+                            if (c.children) checkDesc(c.children);
+                        }
+                    }
+                    if (found.comp.children) checkDesc(found.comp.children);
+                    if (!isDesc) {
+                        found.list.splice(found.list.indexOf(found.comp), 1);
+                        parentFound.comp.children.push(found.comp);
+                    }
+                }
+            }
+            renderCanvas();
+            renderPropertiesPanel();
+            dragData = null;
+        }
+
+        // ===================== ADD / DELETE / DUPLICATE =====================
+        function addComponent(type) {
+            saveState();
+            const comp = createComponentData(type);
+            getActivePage().components.push(comp);
+            selectedElementId = comp.id;
+            renderCanvas();
+            renderPropertiesPanel();
+        }
+
+        function deleteSelectedElement() {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (found) {
+                found.list.splice(found.list.indexOf(found.comp), 1);
+            }
+            selectedElementId = null;
+            renderCanvas();
+            renderPropertiesPanel();
+        }
+
+        function duplicateSelected() {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found) return;
+            const clone = JSON.parse(JSON.stringify(found.comp));
+            function reId(c) {
+                c.id = generateId(c.type);
+                if (c.children) c.children.forEach(reId);
+            }
+            reId(clone);
+            const idx = found.list.indexOf(found.comp);
+            found.list.splice(idx + 1, 0, clone);
+            selectedElementId = clone.id;
+            renderCanvas();
+            renderPropertiesPanel();
+        }
+
+        function moveComponent(id, direction) {
+            saveState();
+            const found = findComponent(id);
+            if (!found) return;
+            const idx = found.list.indexOf(found.comp);
+            const newIdx = direction === 'up' ? idx - 1 : idx + 1;
+            if (newIdx < 0 || newIdx >= found.list.length) return;
+            found.list.splice(idx, 1);
+            found.list.splice(newIdx, 0, found.comp);
+            renderCanvas();
+        }
+
+        // ===================== RENDER CANVAS =====================
+        function renderCanvas() {
+            const canvas = document.getElementById('design-canvas');
+            const page = getActivePage();
+            canvas.innerHTML = '';
+
+            canvas.style.backgroundColor = page.settings?.backgroundColor || '#ffffff';
+            canvas.style.fontFamily = page.settings?.fontFamily || 'inherit';
+            canvas.style.padding = page.settings?.padding || '24px';
+            if (page.settings?.maxWidth && page.settings.maxWidth !== '100%') {
+                canvas.style.maxWidth = page.settings.maxWidth;
+                canvas.style.margin = '0 auto';
+            }
+
+            if (!page.components.length) {
+                canvas.innerHTML = `
+                    <div class="text-center py-24 text-slate-400 empty-drop-zone" style="min-height:400px"
+                         ondragover="handleCanvasDragOver(event)" ondrop="handleCanvasDrop(event)">
+                        <i class="fa-solid fa-layer-group text-4xl mb-3 text-slate-300 block"></i>
+                        <p class="font-medium text-slate-600">キャンバスは空です</p>
+                        <p class="text-xs mt-1">左のコンポーネントをドラッグ＆ドロップ、またはクリックして追加</p>
+                        <p class="text-xs mt-2 text-indigo-500">または上部の魔法棒からプリセットを追加</p>
+                    </div>`;
+                return;
+            }
+
+            page.components.forEach(comp => {
+                canvas.appendChild(renderComponentNode(comp));
+            });
+        }
+
+        function renderComponentNode(comp) {
+            const wrapper = document.createElement('div');
+            wrapper.id = comp.id;
+            wrapper.className = `component-wrapper group ${selectedElementId === comp.id ? 'selected' : ''}`;
+            wrapper.draggable = true;
+            wrapper.ondragstart = (e) => handleComponentDragStart(e, comp.id);
+            wrapper.ondragend = handleComponentDragEnd;
+            wrapper.onclick = (e) => {
+                e.stopPropagation();
+                selectElement(comp.id);
+            };
+
+            const designStyles = { ...(comp.styles || {}) };
+            const isFixedLike = designStyles.position === 'fixed' || designStyles.position === 'absolute' || designStyles.position === 'sticky';
+            if (isFixedLike) {
+                delete designStyles.position;
+                delete designStyles.top;
+                delete designStyles.right;
+                delete designStyles.bottom;
+                delete designStyles.left;
+                delete designStyles.zIndex;
+                delete designStyles.transform;
+            }
+            Object.assign(wrapper.style, designStyles);
+
+            if (isFixedLike) {
+                const badge = document.createElement('div');
+                badge.className = 'absolute -top-2 left-2 bg-amber-500 text-black text-[9px] font-bold px-1.5 py-0.5 rounded shadow z-20 flex items-center gap-1';
+                badge.innerHTML = `<i class="fa-solid fa-thumbtack"></i> FIXED`;
+                wrapper.appendChild(badge);
+                wrapper.style.outline = '2px dashed #f59e0b';
+                wrapper.style.outlineOffset = '2px';
+            }
+
+            const toolbar = document.createElement('div');
+            toolbar.className = 'component-toolbar bg-slate-800 text-white text-[10px] rounded shadow-lg px-1 py-0.5 items-center space-x-0.5';
+            toolbar.innerHTML = `
+                <button onclick="event.stopPropagation();moveComponent('${comp.id}','up')" class="hover:bg-slate-600 px-1.5 py-0.5 rounded" title="上へ"><i class="fa-solid fa-arrow-up"></i></button>
+                <button onclick="event.stopPropagation();moveComponent('${comp.id}','down')" class="hover:bg-slate-600 px-1.5 py-0.5 rounded" title="下へ"><i class="fa-solid fa-arrow-down"></i></button>
+                <button onclick="event.stopPropagation();duplicateSelected()" class="hover:bg-slate-600 px-1.5 py-0.5 rounded" title="複製"><i class="fa-solid fa-copy"></i></button>
+                <button onclick="event.stopPropagation();deleteSelectedElement()" class="hover:bg-rose-600 px-1.5 py-0.5 rounded text-rose-300" title="削除"><i class="fa-solid fa-trash"></i></button>
+                <span class="font-mono text-indigo-300 px-1">#${comp.id.split('_').pop()}</span>
+            `;
+            wrapper.appendChild(toolbar);
+
+            let contentEl;
+            switch (comp.type) {
+                case 'heading':
+                    contentEl = document.createElement(comp.level || 'h2');
+                    contentEl.textContent = comp.content;
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'paragraph':
+                    contentEl = document.createElement('p');
+                    contentEl.textContent = comp.content;
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'button':
+                    if (comp.href) {
+                        contentEl = document.createElement('a');
+                        contentEl.href = comp.href;
+                        contentEl.target = comp.target || '_self';
+                        if (comp.target === '_blank') contentEl.rel = 'noopener noreferrer';
+                        contentEl.textContent = comp.content;
+                        contentEl.className = 'pointer-events-none';
+                    } else {
+                        contentEl = document.createElement('button');
+                        contentEl.textContent = comp.content;
+                        contentEl.className = 'pointer-events-none';
+                    }
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'link':
+                    contentEl = document.createElement('a');
+                    contentEl.href = comp.href || '#';
+                    contentEl.textContent = comp.content;
+                    contentEl.className = 'pointer-events-none';
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'list':
+                    contentEl = document.createElement(comp.listType || 'ul');
+                    contentEl.style.paddingLeft = '1.5rem';
+                    contentEl.style.listStyle = comp.listType === 'ol' ? 'decimal' : 'disc';
+                    (comp.items || []).forEach(item => {
+                        const li = document.createElement('li');
+                        li.textContent = item;
+                        contentEl.appendChild(li);
+                    });
+                    break;
+                case 'quote':
+                    contentEl = document.createElement('blockquote');
+                    contentEl.innerHTML = `<p>${comp.content || ''}</p>${comp.author ? `<footer style="margin-top:8px;font-size:13px;opacity:0.8">— ${comp.author}</footer>` : ''}`;
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'code':
+                    contentEl = document.createElement('pre');
+                    contentEl.innerHTML = `<code>${escapeHtml(comp.content || '')}</code>`;
+                    break;
+                case 'badge':
+                    contentEl = document.createElement('span');
+                    contentEl.textContent = comp.content || 'Badge';
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'image':
+                    contentEl = document.createElement('img');
+                    contentEl.src = comp.src;
+                    contentEl.alt = comp.alt || '';
+                    contentEl.className = 'max-w-full h-auto block';
+                    contentEl.style.borderRadius = comp.styles?.borderRadius || '8px';
+                    break;
+                case 'video':
+                    contentEl = document.createElement('video');
+                    contentEl.src = comp.src;
+                    contentEl.controls = true;
+                    contentEl.className = 'w-full max-h-72 rounded';
+                    break;
+                case 'audio':
+                    contentEl = document.createElement('audio');
+                    contentEl.src = comp.src;
+                    contentEl.controls = true;
+                    contentEl.className = 'w-full';
+                    break;
+                case 'icon':
+                    contentEl = document.createElement('div');
+                    contentEl.innerHTML = `<i class="${comp.iconClass || 'fa-solid fa-star'}" style="font-size:${comp.iconSize || '32px'}"></i>`;
+                    break;
+                case 'spacer':
+                    contentEl = document.createElement('div');
+                    contentEl.style.height = comp.height || '40px';
+                    contentEl.className = 'w-full bg-slate-100/40 flex items-center justify-center text-[10px] text-slate-400';
+                    contentEl.textContent = `スペース (${comp.height})`;
+                    break;
+                case 'divider':
+                    contentEl = document.createElement('hr');
+                    contentEl.style.border = 'none';
+                    contentEl.style.borderTop = '1px solid #e2e8f0';
+                    contentEl.style.margin = '0';
+                    break;
+                case 'input':
+                    contentEl = document.createElement('input');
+                    contentEl.type = 'text';
+                    contentEl.placeholder = comp.placeholder || '';
+                    contentEl.disabled = true;
+                    contentEl.className = 'w-full';
+                    break;
+                case 'textarea':
+                    contentEl = document.createElement('textarea');
+                    contentEl.placeholder = comp.placeholder || '';
+                    contentEl.rows = comp.rows || 4;
+                    contentEl.disabled = true;
+                    contentEl.className = 'w-full';
+                    break;
+                case 'select':
+                    contentEl = document.createElement('select');
+                    contentEl.disabled = true;
+                    contentEl.className = 'w-full';
+                    (comp.options || []).forEach(opt => {
+                        const o = document.createElement('option');
+                        o.textContent = opt;
+                        contentEl.appendChild(o);
+                    });
+                    break;
+                case 'checkbox':
+                    contentEl = document.createElement('label');
+                    contentEl.style.display = 'flex';
+                    contentEl.style.alignItems = 'center';
+                    contentEl.style.gap = '8px';
+                    contentEl.innerHTML = `<input type="checkbox" ${comp.checked ? 'checked' : ''} disabled> <span>${comp.label || ''}</span>`;
+                    break;
+                case 'table':
+                    contentEl = document.createElement('table');
+                    contentEl.className = 'w-full border-collapse text-sm';
+                    contentEl.style.border = '1px solid #e2e8f0';
+                    (comp.data || []).forEach((row, ri) => {
+                        const tr = document.createElement('tr');
+                        row.forEach(cell => {
+                            const td = document.createElement(ri === 0 ? 'th' : 'td');
+                            td.textContent = cell;
+                            td.style.border = '1px solid #e2e8f0';
+                            td.style.padding = '8px 12px';
+                            if (ri === 0) { td.style.background = '#f1f5f9'; td.style.fontWeight = '600'; }
+                            tr.appendChild(td);
+                        });
+                        contentEl.appendChild(tr);
+                    });
+                    break;
+                case 'map':
+                    contentEl = document.createElement('iframe');
+                    contentEl.src = comp.embedUrl;
+                    contentEl.width = '100%';
+                    contentEl.height = '280';
+                    contentEl.style.border = '0';
+                    contentEl.loading = 'lazy';
+                    break;
+                case 'gamecanvas':
+                    contentEl = document.createElement('canvas');
+                    contentEl.width = comp.width || 480;
+                    contentEl.height = comp.height || 320;
+                    contentEl.className = 'border border-slate-700 max-w-full bg-slate-900 rounded';
+                    break;
+                case 'hero':
+                    contentEl = document.createElement('div');
+                    contentEl.innerHTML = `<div style="font-size:inherit;font-weight:inherit">${comp.content || ''}</div>
+                        <div style="font-size:18px;font-weight:400;margin-top:12px;opacity:0.9">${comp.subtitle || ''}</div>`;
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'navbar':
+                    contentEl = document.createElement('div');
+                    contentEl.style.display = 'flex';
+                    contentEl.style.justifyContent = 'space-between';
+                    contentEl.style.alignItems = 'center';
+                    contentEl.style.width = '100%';
+                    const brand = document.createElement('span');
+                    brand.style.fontWeight = '700';
+                    brand.style.fontSize = '18px';
+                    brand.textContent = comp.brand || 'Brand';
+                    const links = document.createElement('div');
+                    links.style.display = 'flex';
+                    links.style.gap = '20px';
+                    (comp.links || []).forEach(l => {
+                        const a = document.createElement('span');
+                        a.textContent = l;
+                        a.style.opacity = '0.9';
+                        a.style.fontSize = '14px';
+                        links.appendChild(a);
+                    });
+                    contentEl.appendChild(brand);
+                    contentEl.appendChild(links);
+                    break;
+                case 'footer':
+                    contentEl = document.createElement('div');
+                    contentEl.textContent = comp.content || '';
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'alert':
+                    contentEl = document.createElement('div');
+                    contentEl.textContent = comp.content || '';
+                    contentEl.ondblclick = (e) => startInlineEdit(e, comp, 'content');
+                    break;
+                case 'progress':
+                    contentEl = document.createElement('div');
+                    const pct = Math.min(100, Math.max(0, Number(comp.value) || 0));
+                    contentEl.innerHTML = `
+                        <div style="font-size:13px;margin-bottom:6px;color:#475569">${comp.label || pct + '%'}</div>
+                        <div style="height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden">
+                            <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#4f46e5,#06b6d4);border-radius:999px;transition:width 0.3s"></div>
+                        </div>`;
+                    break;
+                case 'accordion':
+                    contentEl = document.createElement('div');
+                    contentEl.style.border = '1px solid #e2e8f0';
+                    contentEl.style.borderRadius = '8px';
+                    contentEl.style.overflow = 'hidden';
+                    (comp.items || []).forEach((item, i) => {
+                        const details = document.createElement('details');
+                        details.style.borderBottom = i < (comp.items.length - 1) ? '1px solid #e2e8f0' : 'none';
+                        const summary = document.createElement('summary');
+                        summary.style.cssText = 'padding:12px 16px;cursor:pointer;font-weight:600;background:#f8fafc';
+                        summary.textContent = item.title || '';
+                        const body = document.createElement('div');
+                        body.style.cssText = 'padding:12px 16px;font-size:14px;color:#475569';
+                        body.innerHTML = item.content || '';
+                        details.appendChild(summary);
+                        details.appendChild(body);
+                        contentEl.appendChild(details);
+                    });
+                    break;
+                case 'tabs':
+                    contentEl = document.createElement('div');
+                    const tabBar = document.createElement('div');
+                    tabBar.style.display = 'flex';
+                    tabBar.style.borderBottom = '2px solid #e2e8f0';
+                    tabBar.style.gap = '4px';
+                    tabBar.style.flexWrap = 'wrap';
+                    const tabBody = document.createElement('div');
+                    tabBody.style.padding = '16px';
+                    tabBody.style.background = '#f8fafc';
+                    tabBody.style.minHeight = '60px';
+                    (comp.tabs || []).forEach((tab, i) => {
+                        const btn = document.createElement('button');
+                        btn.textContent = tab.label;
+                        btn.style.padding = '8px 16px';
+                        btn.style.border = 'none';
+                        btn.style.background = i === 0 ? '#4f46e5' : 'transparent';
+                        btn.style.color = i === 0 ? '#fff' : '#64748b';
+                        btn.style.borderRadius = '6px 6px 0 0';
+                        btn.style.cursor = 'pointer';
+                        btn.style.fontSize = '13px';
+                        btn.onclick = (e) => {
+                            e.stopPropagation();
+                            tabBar.querySelectorAll('button').forEach((b, j) => {
+                                b.style.background = j === i ? '#4f46e5' : 'transparent';
+                                b.style.color = j === i ? '#fff' : '#64748b';
+                            });
+                            tabBody.innerHTML = tab.content || '';
+                        };
+                        tabBar.appendChild(btn);
+                    });
+                    tabBody.innerHTML = (comp.tabs && comp.tabs[0]) ? (comp.tabs[0].content || '') : '';
+                    contentEl.appendChild(tabBar);
+                    contentEl.appendChild(tabBody);
+                    break;
+                case 'modal':
+                    contentEl = document.createElement('div');
+                    // Build with DOM APIs so user HTML cannot break the preview chrome
+                    const triggerBtn = document.createElement('button');
+                    triggerBtn.textContent = comp.triggerText || '開く';
+                    triggerBtn.style.cssText = 'background:#4f46e5;color:#fff;padding:10px 20px;border:none;border-radius:8px;cursor:default;pointer-events:none';
+                    const previewBox = document.createElement('div');
+                    previewBox.style.cssText = 'margin-top:12px;padding:16px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;font-size:13px';
+                    const titleEl = document.createElement('div');
+                    titleEl.style.cssText = 'font-weight:700;margin-bottom:8px';
+                    titleEl.textContent = comp.title || 'タイトル';
+                    const bodyEl = document.createElement('div');
+                    bodyEl.className = 'modal-html-preview';
+                    bodyEl.innerHTML = comp.content || '';
+                    const hintEl = document.createElement('div');
+                    hintEl.style.cssText = 'font-size:11px;color:#94a3b8;margin-top:8px';
+                    hintEl.textContent = '※ プレビューで実際のモーダル動作を確認';
+                    previewBox.appendChild(titleEl);
+                    previewBox.appendChild(bodyEl);
+                    previewBox.appendChild(hintEl);
+                    contentEl.appendChild(triggerBtn);
+                    contentEl.appendChild(previewBox);
+                    break;
+                case 'cta':
+                    contentEl = document.createElement('div');
+                    contentEl.innerHTML = `
+                        <div style="font-size:28px;font-weight:700;margin-bottom:8px">${comp.content || ''}</div>
+                        <div style="opacity:0.85;margin-bottom:20px">${comp.subtitle || ''}</div>
+                        <a href="${comp.href || '#'}" style="display:inline-block;background:#4f46e5;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600">${comp.buttonText || '詳細'}</a>`;
+                    break;
+                case 'pricing':
+                    contentEl = document.createElement('div');
+                    const feats = (comp.features || []).map(f => `<li style="padding:6px 0;border-bottom:1px solid #f1f5f9">✓ ${f}</li>`).join('');
+                    contentEl.innerHTML = `
+                        <div style="font-size:14px;font-weight:600;color:#6366f1;margin-bottom:8px">${comp.planName || 'Plan'}</div>
+                        <div style="font-size:36px;font-weight:800;margin-bottom:4px">${comp.price || '¥0'}<span style="font-size:14px;font-weight:400;opacity:0.7">${comp.period || ''}</span></div>
+                        <ul style="list-style:none;padding:0;margin:20px 0;text-align:left">${feats}</ul>
+                        <button style="width:100%;background:#4f46e5;color:#fff;padding:12px;border:none;border-radius:8px;font-weight:600;cursor:pointer">${comp.buttonText || '購入'}</button>`;
+                    break;
+                case 'section':
+                case 'container':
+                case 'row':
+                case 'grid':
+                case 'card':
+                    contentEl = document.createElement('div');
+                    contentEl.style.width = '100%';
+                    // Design-only visual aids (not exported)
+                    if (['container', 'row', 'grid', 'section'].includes(comp.type)) {
+                        contentEl.style.border = contentEl.style.border || '1px dashed #cbd5e1';
+                        contentEl.style.minHeight = contentEl.style.minHeight || (comp.type === 'section' ? '80px' : '48px');
+                    }
+                    if (comp.type === 'grid') {
+                        contentEl.style.display = 'grid';
+                        contentEl.style.gridTemplateColumns = `repeat(${comp.columns || 3}, 1fr)`;
+                        contentEl.style.gap = comp.gap || '16px';
+                    }
+                    // Type label only when selected (keeps canvas clean)
+                    if (selectedElementId === comp.id) {
+                        const label = document.createElement('div');
+                        label.className = 'text-[10px] text-indigo-500 uppercase tracking-wider mb-2 font-bold';
+                        label.textContent = comp.type + (comp.type === 'grid' ? ` (${comp.columns || 3}列)` : '');
+                        contentEl.appendChild(label);
+                    }
+
+                    if (comp.children && comp.children.length) {
+                        comp.children.forEach(child => {
+                            contentEl.appendChild(renderComponentNode(child));
+                        });
+                    } else {
+                        const empty = document.createElement('div');
+                        empty.className = 'empty-drop-zone';
+                        empty.textContent = 'ここにドロップして追加';
+                        empty.ondragover = (e) => handleContainerDragOver(e, comp.id);
+                        empty.ondragleave = handleContainerDragLeave;
+                        empty.ondrop = (e) => handleContainerDrop(e, comp.id);
+                        contentEl.appendChild(empty);
+                    }
+                    contentEl.ondragover = (e) => handleContainerDragOver(e, comp.id);
+                    contentEl.ondragleave = handleContainerDragLeave;
+                    contentEl.ondrop = (e) => handleContainerDrop(e, comp.id);
+                    break;
+                default:
+                    contentEl = document.createElement('div');
+                    contentEl.textContent = comp.type;
+            }
+
+            if (contentEl) wrapper.appendChild(contentEl);
+            return wrapper;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        function startInlineEdit(e, comp, field) {
+            e.stopPropagation();
+            const target = e.currentTarget;
+            const original = comp[field] || '';
+            target.contentEditable = true;
+            target.classList.add('inline-edit');
+            target.focus();
+
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+
+            function finish() {
+                target.contentEditable = false;
+                target.classList.remove('inline-edit');
+                const newVal = target.textContent.trim();
+                if (newVal !== original) {
+                    saveState();
+                    comp[field] = newVal;
+                }
+                target.removeEventListener('blur', finish);
+                target.removeEventListener('keydown', onKey);
+            }
+            function onKey(ev) {
+                if (ev.key === 'Enter' && !ev.shiftKey) {
+                    ev.preventDefault();
+                    target.blur();
+                }
+                if (ev.key === 'Escape') {
+                    target.textContent = original;
+                    target.blur();
+                }
+            }
+            target.addEventListener('blur', finish);
+            target.addEventListener('keydown', onKey);
+        }
+
+        // ===================== SELECT / PROPERTIES =====================
+        function selectElement(id) {
+            selectedElementId = id;
+            renderCanvas();
+            renderPropertiesPanel();
+            document.getElementById('prop-delete-btn').classList.remove('hidden');
+            document.getElementById('prop-dup-btn').classList.remove('hidden');
+        }
+        function deselectElement(e) {
+            if (e.target.id === 'design-canvas' || e.target.classList.contains('empty-drop-zone')) {
+                selectedElementId = null;
+                renderCanvas();
+                renderPropertiesPanel();
+                document.getElementById('prop-delete-btn').classList.add('hidden');
+                document.getElementById('prop-dup-btn').classList.add('hidden');
+            }
+        }
+
+        function renderPropertiesPanel() {
+            const panel = document.getElementById('properties-panel');
+            if (!selectedElementId) {
+                panel.innerHTML = `<div class="text-slate-400 text-center py-10">
+                    <i class="fa-solid fa-arrow-pointer text-2xl mb-2 text-slate-600"></i>
+                    <p>要素を選択すると<br>プロパティを編集できます</p>
+                    <p class="text-[10px] mt-3 text-slate-500">ダブルクリックでテキストを直接編集</p>
+                </div>`;
+                return;
+            }
+            const found = findComponent(selectedElementId);
+            if (!found) return;
+            const comp = found.comp;
+            const styles = comp.styles || {};
+
+            let html = `
+                <div class="space-y-3">
+                    <div class="bg-slate-700/50 p-2 rounded border border-slate-600 flex items-center justify-between">
+                        <span class="font-mono font-bold text-indigo-300 text-[11px]">#${comp.id}</span>
+                        <span class="text-[10px] uppercase bg-slate-600 px-1.5 py-0.5 rounded text-slate-200">${comp.type}</span>
+                    </div>`;
+
+            // Content fields
+            if (comp.content !== undefined) {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">テキスト内容</label>
+                    <input type="text" value="${escapeAttr(comp.content)}" onchange="updateProp('content', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs focus:outline-none focus:border-indigo-500"></div>`;
+            }
+            if (comp.subtitle !== undefined) {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">サブタイトル</label>
+                    <input type="text" value="${escapeAttr(comp.subtitle)}" onchange="updateProp('subtitle', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs focus:outline-none focus:border-indigo-500"></div>`;
+            }
+            if (comp.author !== undefined) {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">著者</label>
+                    <input type="text" value="${escapeAttr(comp.author)}" onchange="updateProp('author', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.src !== undefined) {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">メディアURL</label>
+                    <input type="text" value="${escapeAttr(comp.src)}" onchange="updateProp('src', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+                    ${project.assets.length ? `<div class="mt-1 text-[10px] text-slate-500">アセットから選択: <select onchange="if(this.value)updateProp('src',this.value)" class="bg-slate-700 border border-slate-600 rounded text-[10px] max-w-full">
+                        <option value="">--</option>${project.assets.map(a => `<option value="${a.dataUrl}">${a.name}</option>`).join('')}</select></div>` : ''}
+                    </div>`;
+            }
+            if (comp.href !== undefined || comp.type === 'button' || comp.type === 'cta') {
+                const isButton = comp.type === 'button';
+                const currentHref = comp.href || '';
+                html += `<div>
+                    <label class="block text-[11px] text-slate-400 mb-1">${isButton ? '🔗 リンク先URL' : 'リンクURL'}</label>
+                    <input type="text" value="${escapeAttr(currentHref)}" onchange="updateProp('href', this.value)"
+                        placeholder="https://example.com または #section"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+                    ${isButton ? `
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">開き方</label>
+                    <select onchange="updateProp('target', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                        <option value="_self" ${comp.target !== '_blank' ? 'selected' : ''}>同じタブ</option>
+                        <option value="_blank" ${comp.target === '_blank' ? 'selected' : ''}>新しいタブで開く</option>
+                    </select>
+                    ` : ''}
+                </div>`;
+            }
+            if (comp.buttonText !== undefined) {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">ボタンテキスト</label>
+                    <input type="text" value="${escapeAttr(comp.buttonText)}" onchange="updateProp('buttonText', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.type === 'heading') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">見出しレベル</label>
+                    <select onchange="updateProp('level', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                        <option value="h1" ${comp.level==='h1'?'selected':''}>H1</option>
+                        <option value="h2" ${comp.level==='h2'?'selected':''}>H2</option>
+                        <option value="h3" ${comp.level==='h3'?'selected':''}>H3</option>
+                        <option value="h4" ${comp.level==='h4'?'selected':''}>H4</option>
+                    </select></div>`;
+            }
+            if (comp.type === 'list') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">リスト項目 (1行1項目)</label>
+                    <textarea onchange="updateListItems(this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs h-20">${(comp.items||[]).join('\n')}</textarea>
+                    <select onchange="updateProp('listType', this.value)" class="mt-1 w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                        <option value="ul" ${comp.listType!=='ol'?'selected':''}>箇条書き</option>
+                        <option value="ol" ${comp.listType==='ol'?'selected':''}>番号付き</option>
+                    </select></div>`;
+            }
+            if (comp.type === 'icon') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">アイコンクラス (FontAwesome)</label>
+                    <input type="text" value="${escapeAttr(comp.iconClass||'')}" onchange="updateProp('iconClass', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs" placeholder="fa-solid fa-star">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">サイズ</label>
+                    <input type="text" value="${comp.iconSize||'32px'}" onchange="updateProp('iconSize', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.type === 'spacer') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">高さ</label>
+                    <input type="text" value="${comp.height||'40px'}" onchange="updateProp('height', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.type === 'navbar') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">ブランド名</label>
+                    <input type="text" value="${escapeAttr(comp.brand||'')}" onchange="updateProp('brand', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">リンク (カンマ区切り)</label>
+                    <input type="text" value="${(comp.links||[]).join(', ')}" onchange="updateProp('links', this.value.split(',').map(s=>s.trim()))"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.embedUrl !== undefined) {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">埋め込みURL</label>
+                    <input type="text" value="${escapeAttr(comp.embedUrl)}" onchange="updateProp('embedUrl', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.type === 'progress') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">進捗値 (0-100)</label>
+                    <input type="number" min="0" max="100" value="${comp.value||0}" onchange="updateProp('value', Number(this.value))"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">ラベル</label>
+                    <input type="text" value="${escapeAttr(comp.label||'')}" onchange="updateProp('label', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.type === 'alert') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">バリアント</label>
+                    <select onchange="applyAlertVariant(this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                        <option value="info" ${comp.variant==='info'?'selected':''}>Info (青)</option>
+                        <option value="success" ${comp.variant==='success'?'selected':''}>Success (緑)</option>
+                        <option value="warning" ${comp.variant==='warning'?'selected':''}>Warning (黄)</option>
+                        <option value="error" ${comp.variant==='error'?'selected':''}>Error (赤)</option>
+                    </select></div>`;
+            }
+            if (comp.type === 'grid') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">列数</label>
+                    <input type="number" min="1" max="6" value="${comp.columns||3}" onchange="updateGridColumns(Number(this.value))"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">ギャップ</label>
+                    <input type="text" value="${comp.gap||'16px'}" onchange="updateProp('gap', this.value); updateStyle('gap', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.type === 'select') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">選択肢 (1行1つ)</label>
+                    <textarea onchange="updateProp('options', this.value.split('\\n').filter(s=>s.trim()))" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs h-20">${(comp.options||[]).join('\n')}</textarea></div>`;
+            }
+            if (comp.type === 'checkbox') {
+                html += `<div><label class="block text-[11px] text-slate-400 mb-1">ラベル</label>
+                    <input type="text" value="${escapeAttr(comp.label||'')}" onchange="updateProp('label', this.value)"
+                        class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs"></div>`;
+            }
+            if (comp.type === 'pricing') {
+                html += `<div>
+                    <label class="block text-[11px] text-slate-400 mb-1">プラン名</label>
+                    <input type="text" value="${escapeAttr(comp.planName||'')}" onchange="updateProp('planName', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">価格</label>
+                    <input type="text" value="${escapeAttr(comp.price||'')}" onchange="updateProp('price', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">期間</label>
+                    <input type="text" value="${escapeAttr(comp.period||'')}" onchange="updateProp('period', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">機能 (1行1つ)</label>
+                    <textarea onchange="updateProp('features', this.value.split('\\n').filter(s=>s.trim()))" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs h-20">${(comp.features||[]).join('\n')}</textarea>
+                </div>`;
+            }
+            if (comp.type === 'modal') {
+                html += `<div>
+                    <label class="block text-[11px] text-slate-400 mb-1">トリガーボタン文字</label>
+                    <input type="text" value="${escapeAttr(comp.triggerText||'')}" onchange="updateProp('triggerText', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">モーダルタイトル</label>
+                    <input type="text" value="${escapeAttr(comp.title||'')}" onchange="updateProp('title', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                    <label class="block text-[11px] text-slate-400 mb-1 mt-2">本文 <span class="text-emerald-400">HTML入力</span></label>
+                    <textarea id="prop-html-modal" oninput="previewPropHtml('prop-html-modal-preview', this.value)" onchange="updateProp('content', this.value)" rows="7" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-slate-100 font-mono text-[11px] focus:outline-none focus:border-indigo-500" placeholder="<p>ここにHTML</p>"></textarea>
+                    <div class="mt-1.5 text-[10px] text-slate-500">キャンバス上は描画結果で表示されます</div>
+                    <div class="mt-1 text-[10px] text-slate-400">プレビュー</div>
+                    <div id="prop-html-modal-preview" class="mt-0.5 p-2 rounded bg-white text-slate-800 text-xs border border-slate-600 max-h-28 overflow-auto"></div>
+                </div>`;
+            }
+            if (comp.type === 'accordion') {
+                html += `<div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[11px] text-slate-400">アコーディオン項目 <span class="text-emerald-400">内容はHTML可</span></label>
+                        <button type="button" onclick="addAccordionItem()" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-0.5 rounded">+ 追加</button>
+                    </div>
+                    ${(comp.items||[]).map((item, idx) => `
+                    <div class="bg-slate-900/60 border border-slate-600 rounded p-2 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] text-slate-400">#${idx+1}</span>
+                            <button type="button" onclick="removeAccordionItem(${idx})" class="text-rose-400 text-[10px] hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        <input type="text" value="${escapeAttr(item.title||'')}" onchange="updateAccordionField(${idx},'title',this.value)" placeholder="タイトル" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                        <textarea id="prop-acc-html-${idx}" oninput="previewPropHtml('prop-acc-preview-${idx}', this.value)" onchange="updateAccordionField(${idx},'content',this.value)" rows="3" placeholder="<p>内容HTML</p>" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-slate-100 font-mono text-[11px]"></textarea>
+                        <div id="prop-acc-preview-${idx}" class="p-1.5 rounded bg-white text-slate-800 text-[11px] border border-slate-600 max-h-20 overflow-auto"></div>
+                    </div>`).join('')}
+                </div>`;
+            }
+            if (comp.type === 'tabs') {
+                html += `<div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[11px] text-slate-400">タブ <span class="text-emerald-400">内容はHTML可</span></label>
+                        <button type="button" onclick="addTabItem()" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-0.5 rounded">+ 追加</button>
+                    </div>
+                    ${(comp.tabs||[]).map((tab, idx) => `
+                    <div class="bg-slate-900/60 border border-slate-600 rounded p-2 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] text-slate-400">タブ #${idx+1}</span>
+                            <button type="button" onclick="removeTabItem(${idx})" class="text-rose-400 text-[10px] hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        <input type="text" value="${escapeAttr(tab.label||'')}" onchange="updateTabField(${idx},'label',this.value)" placeholder="ラベル" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                        <textarea id="prop-tab-html-${idx}" oninput="previewPropHtml('prop-tab-preview-${idx}', this.value)" onchange="updateTabField(${idx},'content',this.value)" rows="4" placeholder="<p>内容HTML</p>" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-slate-100 font-mono text-[11px]"></textarea>
+                        <div id="prop-tab-preview-${idx}" class="p-1.5 rounded bg-white text-slate-800 text-[11px] border border-slate-600 max-h-20 overflow-auto"></div>
+                    </div>`).join('')}
+                </div>`;
+            }
+
+            // Styles section
+            html += `<div class="border-t border-slate-700 pt-3">
+                <div class="font-bold text-slate-300 text-[11px] mb-2 flex items-center"><i class="fa-solid fa-palette mr-1 text-pink-400"></i> スタイル</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">文字色</label>
+                        <input type="color" value="${styles.color || '#000000'}" onchange="updateStyle('color', this.value)" class="w-full h-8 bg-slate-700 border border-slate-600 rounded cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">背景色</label>
+                        <input type="color" value="${(styles.backgroundColor === 'transparent' || !styles.backgroundColor) ? '#ffffff' : styles.backgroundColor}" onchange="updateStyle('backgroundColor', this.value)" class="w-full h-8 bg-slate-700 border border-slate-600 rounded cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">文字サイズ</label>
+                        <input type="text" value="${styles.fontSize || '16px'}" onchange="updateStyle('fontSize', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">太さ</label>
+                        <select onchange="updateStyle('fontWeight', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                            <option value="400" ${styles.fontWeight==='400'||!styles.fontWeight?'selected':''}>標準</option>
+                            <option value="500" ${styles.fontWeight==='500'?'selected':''}>中</option>
+                            <option value="600" ${styles.fontWeight==='600'?'selected':''}>やや太</option>
+                            <option value="700" ${styles.fontWeight==='700'?'selected':''}>太字</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">角丸</label>
+                        <input type="text" value="${styles.borderRadius || '6px'}" onchange="updateStyle('borderRadius', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">余白 (padding)</label>
+                        <input type="text" value="${styles.padding || '8px'}" onchange="updateStyle('padding', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">外側余白</label>
+                        <input type="text" value="${styles.margin || '0'}" onchange="updateStyle('margin', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">配置</label>
+                        <select onchange="updateStyle('textAlign', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                            <option value="left" ${styles.textAlign==='left'?'selected':''}>左</option>
+                            <option value="center" ${styles.textAlign==='center'?'selected':''}>中央</option>
+                            <option value="right" ${styles.textAlign==='right'?'selected':''}>右</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">幅</label>
+                        <input type="text" value="${styles.width || '100%'}" onchange="updateStyle('width', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">高さ</label>
+                        <input type="text" value="${styles.height || 'auto'}" onchange="updateStyle('height', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">透明度</label>
+                        <input type="text" value="${styles.opacity || '1'}" onchange="updateStyle('opacity', this.value)" placeholder="0〜1" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">影</label>
+                        <input type="text" value="${styles.boxShadow || ''}" onchange="updateStyle('boxShadow', this.value)" placeholder="0 4px 12px rgba(0,0,0,0.1)"
+                            class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] text-slate-400 mb-1">ボーダー</label>
+                        <input type="text" value="${styles.border || ''}" onchange="updateStyle('border', this.value)" placeholder="1px solid #e2e8f0"
+                            class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] text-slate-400 mb-1">背景グラデーション</label>
+                        <input type="text" value="${styles.backgroundImage || ''}" onchange="updateStyle('backgroundImage', this.value)" placeholder="linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+                            class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] text-slate-400 mb-1">トランジション</label>
+                        <input type="text" value="${styles.transition || ''}" onchange="updateStyle('transition', this.value)" placeholder="all 0.3s ease"
+                            class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] text-slate-400 mb-1">カスタムCSS (追加)</label>
+                        <input type="text" value="${styles.customCSS || ''}" onchange="updateStyle('customCSS', this.value)" placeholder="letter-spacing: 1px;"
+                            class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                    </div>
+                </div>
+
+                <!-- Position -->
+                <div class="mt-3 pt-3 border-t border-slate-700">
+                    <div class="font-bold text-slate-300 text-[11px] mb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-thumbtack mr-1 text-amber-400"></i> 固定表示</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">ポジション</label>
+                            <select onchange="updateStyle('position', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-slate-100 text-xs">
+                                <option value="static" ${!styles.position || styles.position==='static'?'selected':''}>通常 (static)</option>
+                                <option value="relative" ${styles.position==='relative'?'selected':''}>相対 (relative)</option>
+                                <option value="absolute" ${styles.position==='absolute'?'selected':''}>絶対 (absolute)</option>
+                                <option value="fixed" ${styles.position==='fixed'?'selected':''}>画面固定 (fixed) ★</option>
+                                <option value="sticky" ${styles.position==='sticky'?'selected':''}>スクロール追従 (sticky)</option>
+                            </select>
+                        </div>
+                        ${(styles.position === 'fixed' || styles.position === 'absolute' || styles.position === 'sticky') ? `
+                        <div class="grid grid-cols-2 gap-2 bg-slate-900/50 p-2 rounded border border-slate-600">
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">上 (top)</label>
+                                <input type="text" value="${styles.top || ''}" onchange="updateStyle('top', this.value)" placeholder="20px"
+                                    class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">右 (right)</label>
+                                <input type="text" value="${styles.right || ''}" onchange="updateStyle('right', this.value)" placeholder="20px"
+                                    class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">下 (bottom)</label>
+                                <input type="text" value="${styles.bottom || ''}" onchange="updateStyle('bottom', this.value)" placeholder="20px"
+                                    class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">左 (left)</label>
+                                <input type="text" value="${styles.left || ''}" onchange="updateStyle('left', this.value)" placeholder="20px"
+                                    class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-[10px] text-slate-400 mb-1">重ね順 (z-index)</label>
+                                <input type="text" value="${styles.zIndex || ''}" onchange="updateStyle('zIndex', this.value)" placeholder="1000"
+                                    class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mt-1">
+                            <button type="button" onclick="applyFixedPreset('top-left')" class="text-[10px] bg-slate-700 hover:bg-slate-600 border border-slate-600 px-2 py-1 rounded text-slate-200">左上</button>
+                            <button type="button" onclick="applyFixedPreset('top-right')" class="text-[10px] bg-slate-700 hover:bg-slate-600 border border-slate-600 px-2 py-1 rounded text-slate-200">右上</button>
+                            <button type="button" onclick="applyFixedPreset('bottom-left')" class="text-[10px] bg-slate-700 hover:bg-slate-600 border border-slate-600 px-2 py-1 rounded text-slate-200">左下</button>
+                            <button type="button" onclick="applyFixedPreset('bottom-right')" class="text-[10px] bg-slate-700 hover:bg-slate-600 border border-slate-600 px-2 py-1 rounded text-slate-200">右下</button>
+                            <button type="button" onclick="applyFixedPreset('bottom-center')" class="text-[10px] bg-slate-700 hover:bg-slate-600 border border-slate-600 px-2 py-1 rounded text-slate-200">下中央</button>
+                        </div>
+                        <p class="text-[10px] text-amber-400/80">※ デザイン画面では通常位置に表示。プレビューで固定動作を確認</p>
+                        ` : `
+                        <p class="text-[10px] text-slate-500">「画面固定 (fixed)」を選ぶと位置指定ができます</p>
+                        `}
+                    </div>
+                </div>
+                `;
+
+            // Flex options for row
+            if (comp.type === 'row') {
+                html += `<div class="mt-3 pt-2 border-t border-slate-700">
+                    <div class="font-bold text-slate-300 text-[11px] mb-2">Flex 設定</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">gap</label>
+                            <input type="text" value="${styles.gap || '16px'}" onchange="updateStyle('gap', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">折り返し</label>
+                            <select onchange="updateStyle('flexWrap', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                                <option value="wrap" ${styles.flexWrap!=='nowrap'?'selected':''}>あり</option>
+                                <option value="nowrap" ${styles.flexWrap==='nowrap'?'selected':''}>なし</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">主軸配置</label>
+                            <select onchange="updateStyle('justifyContent', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                                <option value="flex-start">開始</option>
+                                <option value="center">中央</option>
+                                <option value="space-between">両端</option>
+                                <option value="space-around">均等</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">交差軸</label>
+                            <select onchange="updateStyle('alignItems', this.value)" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs">
+                                <option value="stretch">伸縮</option>
+                                <option value="center">中央</option>
+                                <option value="flex-start">上</option>
+                                <option value="flex-end">下</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            html += `</div></div>`;
+            panel.innerHTML = html;
+
+            // Fill HTML textareas via DOM (avoids entity-escaping issues) and show live previews
+            if (comp.type === 'modal') {
+                const ta = document.getElementById('prop-html-modal');
+                if (ta) {
+                    ta.value = comp.content || '';
+                    previewPropHtml('prop-html-modal-preview', ta.value);
+                }
+            }
+            if (comp.type === 'accordion' && comp.items) {
+                comp.items.forEach((item, idx) => {
+                    const ta = document.getElementById('prop-acc-html-' + idx);
+                    if (ta) {
+                        ta.value = item.content || '';
+                        previewPropHtml('prop-acc-preview-' + idx, ta.value);
+                    }
+                });
+            }
+            if (comp.type === 'tabs' && comp.tabs) {
+                comp.tabs.forEach((tab, idx) => {
+                    const ta = document.getElementById('prop-tab-html-' + idx);
+                    if (ta) {
+                        ta.value = tab.content || '';
+                        previewPropHtml('prop-tab-preview-' + idx, ta.value);
+                    }
+                });
+            }
+        }
+
+        function previewPropHtml(previewId, html) {
+            const el = document.getElementById(previewId);
+            if (!el) return;
+            el.innerHTML = html || '<span style="color:#94a3b8">（空）</span>';
+        }
+
+        function escapeAttr(str) {
+            return String(str || '').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        }
+
+        function updateProp(key, value) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (found) {
+                found.comp[key] = value;
+                renderCanvas();
+                selectElement(selectedElementId);
+            }
+        }
+        function updateStyle(key, value) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (found) {
+                if (!found.comp.styles) found.comp.styles = {};
+                found.comp.styles[key] = value;
+                if (key === 'position' && value === 'static') {
+                    delete found.comp.styles.top;
+                    delete found.comp.styles.right;
+                    delete found.comp.styles.bottom;
+                    delete found.comp.styles.left;
+                    delete found.comp.styles.zIndex;
+                }
+                renderCanvas();
+                selectElement(selectedElementId);
+            }
+        }
+
+        function applyFixedPreset(preset) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found) return;
+            if (!found.comp.styles) found.comp.styles = {};
+            const s = found.comp.styles;
+            s.position = 'fixed';
+            s.zIndex = '1000';
+            delete s.top; delete s.right; delete s.bottom; delete s.left;
+            if (s.width === '100%' || !s.width) s.width = 'auto';
+
+            switch (preset) {
+                case 'top-left': s.top = '20px'; s.left = '20px'; break;
+                case 'top-right': s.top = '20px'; s.right = '20px'; break;
+                case 'bottom-left': s.bottom = '20px'; s.left = '20px'; break;
+                case 'bottom-right': s.bottom = '20px'; s.right = '20px'; break;
+                case 'bottom-center':
+                    s.bottom = '20px'; s.left = '50%';
+                    s.transform = 'translateX(-50%)';
+                    break;
+            }
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+
+        function updateListItems(text) {
+            updateProp('items', text.split('\n').filter(s => s.trim()));
+        }
+
+        function updateGridColumns(n) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (found) {
+                found.comp.columns = n;
+                if (!found.comp.styles) found.comp.styles = {};
+                found.comp.styles.gridTemplateColumns = `repeat(${n}, 1fr)`;
+                found.comp.styles.display = 'grid';
+                renderCanvas();
+                selectElement(selectedElementId);
+            }
+        }
+
+        function applyAlertVariant(variant) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found) return;
+            found.comp.variant = variant;
+            const map = {
+                info: { bg: '#eff6ff', color: '#1e40af', border: '1px solid #bfdbfe' },
+                success: { bg: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0' },
+                warning: { bg: '#fffbeb', color: '#92400e', border: '1px solid #fde68a' },
+                error: { bg: '#fef2f2', color: '#991b1b', border: '1px solid #fecaca' }
+            };
+            const v = map[variant] || map.info;
+            if (!found.comp.styles) found.comp.styles = {};
+            found.comp.styles.backgroundColor = v.bg;
+            found.comp.styles.color = v.color;
+            found.comp.styles.border = v.border;
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+
+        function updateAccordionItems(text) {
+            const items = text.split('\n').filter(s => s.trim()).map(line => {
+                const [title, ...rest] = line.split('|');
+                return { title: title.trim(), content: rest.join('|').trim() || '' };
+            });
+            updateProp('items', items);
+        }
+
+        function updateTabsItems(text) {
+            const tabs = text.split('\n').filter(s => s.trim()).map(line => {
+                const [label, ...rest] = line.split('|');
+                return { label: label.trim(), content: rest.join('|').trim() || '' };
+            });
+            updateProp('tabs', tabs);
+        }
+
+        function updateAccordionField(idx, key, value) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found || !found.comp.items) return;
+            if (!found.comp.items[idx]) return;
+            found.comp.items[idx][key] = value;
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+        function addAccordionItem() {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found) return;
+            if (!found.comp.items) found.comp.items = [];
+            found.comp.items.push({ title: '新しい項目', content: '内容を入力してください' });
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+        function removeAccordionItem(idx) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found || !found.comp.items) return;
+            found.comp.items.splice(idx, 1);
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+
+        function updateTabField(idx, key, value) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found || !found.comp.tabs) return;
+            if (!found.comp.tabs[idx]) return;
+            found.comp.tabs[idx][key] = value;
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+        function addTabItem() {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found) return;
+            if (!found.comp.tabs) found.comp.tabs = [];
+            found.comp.tabs.push({ label: '新タブ', content: '内容を入力してください' });
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+        function removeTabItem(idx) {
+            if (!selectedElementId) return;
+            saveState();
+            const found = findComponent(selectedElementId);
+            if (!found || !found.comp.tabs) return;
+            found.comp.tabs.splice(idx, 1);
+            renderCanvas();
+            selectElement(selectedElementId);
+        }
+
+        // ===================== PAGES =====================
+        function renderPageSelector() {
+            const selector = document.getElementById('page-selector');
+            selector.innerHTML = '';
+            Object.keys(project.pages).forEach(key => {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = `${project.pages[key].title} (${key})`;
+                if (key === project.activePage) opt.selected = true;
+                selector.appendChild(opt);
+            });
+            document.getElementById('canvas-page-title').textContent = `Page: ${project.activePage}`;
+        }
+        function changePage(key) {
+            saveState();
+            project.activePage = key;
+            selectedElementId = null;
+            renderCanvas();
+            renderPropertiesPanel();
+            renderPageSelector();
+            applyPageVisualSettings();
+        }
+        function addNewPage() {
+            const pageId = prompt('新しいページのID (例: about):');
+            if (!pageId) return;
+            const cleanId = pageId.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            if (!cleanId || project.pages[cleanId]) {
+                alert('有効でユニークなIDを入力してください');
+                return;
+            }
+            const pageTitle = prompt('表示タイトル:', cleanId) || cleanId;
+            saveState();
+            project.pages[cleanId] = {
+                title: pageTitle,
+                description: '',
+                components: [],
+                settings: {
+                    backgroundColor: '#ffffff',
+                    maxWidth: '100%',
+                    padding: '24px',
+                    fontFamily: "'Zen Kaku Gothic New', sans-serif",
+                    customCSS: ""
+                }
+            };
+            changePage(cleanId);
+        }
+
+        function openPageSettings() {
+            const page = getActivePage();
+            document.getElementById('ps-title').value = page.title;
+            document.getElementById('ps-desc').value = page.description || '';
+            document.getElementById('ps-bg').value = page.settings?.backgroundColor || '#ffffff';
+            document.getElementById('ps-maxw').value = page.settings?.maxWidth || '100%';
+            document.getElementById('ps-pad').value = page.settings?.padding || '24px';
+            document.getElementById('ps-font').value = page.settings?.fontFamily || "'Zen Kaku Gothic New', sans-serif";
+            document.getElementById('ps-customcss').value = page.settings?.customCSS || '';
+            document.getElementById('page-settings-modal').classList.remove('hidden');
+        }
+        function closePageSettings() {
+            document.getElementById('page-settings-modal').classList.add('hidden');
+        }
+        function applyPageSettings() {
+            saveState();
+            const page = getActivePage();
+            page.title = document.getElementById('ps-title').value;
+            page.description = document.getElementById('ps-desc').value;
+            page.settings = {
+                backgroundColor: document.getElementById('ps-bg').value,
+                maxWidth: document.getElementById('ps-maxw').value,
+                padding: document.getElementById('ps-pad').value,
+                fontFamily: document.getElementById('ps-font').value,
+                customCSS: document.getElementById('ps-customcss').value
+            };
+            closePageSettings();
+            renderPageSelector();
+            renderCanvas();
+        }
+        function applyPageVisualSettings() {}
+
+        // ===================== PRESETS =====================
+        const PRESETS = [
+            {
+                id: 'hero-cta',
+                name: 'ヒーロー + CTA',
+                icon: 'fa-panorama',
+                desc: '大きな見出しとボタン',
+                build: () => {
+                    const hero = createComponentData('hero');
+                    hero.content = '素晴らしいサービスを始めよう';
+                    hero.subtitle = 'シンプルで美しいWebサイトを今すぐ作成';
+                    hero.styles.backgroundImage = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                    hero.styles.backgroundColor = 'transparent';
+                    const cta = createComponentData('cta');
+                    cta.content = '無料で始める';
+                    cta.subtitle = 'クレジットカード不要';
+                    cta.buttonText = '今すぐ登録';
+                    return [hero, createComponentData('spacer'), cta];
+                }
+            },
+            {
+                id: 'features-3col',
+                name: '3カラム機能紹介',
+                icon: 'fa-th',
+                desc: 'グリッドで特徴を並べる',
+                build: () => {
+                    const grid = createComponentData('grid');
+                    grid.columns = 3;
+                    grid.styles.gridTemplateColumns = 'repeat(3, 1fr)';
+                    for (let i = 1; i <= 3; i++) {
+                        const card = createComponentData('card');
+                        const h = createComponentData('heading');
+                        h.content = `機能 ${i}`;
+                        h.level = 'h3';
+                        h.styles.fontSize = '20px';
+                        const p = createComponentData('paragraph');
+                        p.content = 'この機能の説明文がここに入ります。';
+                        card.children = [h, p];
+                        grid.children.push(card);
+                    }
+                    return [grid];
+                }
+            },
+            {
+                id: 'pricing-table',
+                name: '価格プラン',
+                icon: 'fa-yen-sign',
+                desc: '3つの価格カード',
+                build: () => {
+                    const row = createComponentData('row');
+                    row.styles.justifyContent = 'center';
+                    const plans = [
+                        { name: '無料', price: '¥0', features: ['基本機能', '1プロジェクト', 'コミュニティサポート'] },
+                        { name: 'プロ', price: '¥1,480', features: ['全機能', '無制限プロジェクト', '優先サポート', 'カスタムドメイン'] },
+                        { name: 'ビジネス', price: '¥4,980', features: ['全機能+', 'チーム機能', '専任サポート', 'SLA'] }
+                    ];
+                    plans.forEach(pl => {
+                        const pr = createComponentData('pricing');
+                        pr.planName = pl.name;
+                        pr.price = pl.price;
+                        pr.features = pl.features;
+                        pr.styles.width = '30%';
+                        pr.styles.minWidth = '200px';
+                        row.children.push(pr);
+                    });
+                    return [row];
+                }
+            },
+            {
+                id: 'faq',
+                name: 'FAQ アコーディオン',
+                icon: 'fa-circle-question',
+                desc: 'よくある質問',
+                build: () => {
+                    const acc = createComponentData('accordion');
+                    acc.items = [
+                        { title: '料金はいくらですか？', content: '基本プランは無料で始められます。詳細は料金ページをご覧ください。' },
+                        { title: 'サポートはありますか？', content: 'はい、メールとチャットでサポートしています。' },
+                        { title: '解約はいつでもできますか？', content: 'はい、いつでも解約可能です。違約金はありません。' }
+                    ];
+                    return [acc];
+                }
+            },
+            {
+                id: 'contact-form',
+                name: 'お問い合わせフォーム',
+                icon: 'fa-envelope',
+                desc: '入力欄 + テキストエリア',
+                build: () => {
+                    const card = createComponentData('card');
+                    const h = createComponentData('heading');
+                    h.content = 'お問い合わせ';
+                    h.level = 'h2';
+                    const name = createComponentData('input');
+                    name.placeholder = 'お名前';
+                    const email = createComponentData('input');
+                    email.placeholder = 'メールアドレス';
+                    const msg = createComponentData('textarea');
+                    msg.placeholder = 'メッセージ';
+                    const btn = createComponentData('button');
+                    btn.content = '送信する';
+                    card.children = [h, name, email, msg, btn];
+                    return [card];
+                }
+            },
+            {
+                id: 'nav-footer',
+                name: 'ナビ + フッター',
+                icon: 'fa-bars',
+                desc: '基本のヘッダーとフッター',
+                build: () => {
+                    const nav = createComponentData('navbar');
+                    nav.brand = project.title || 'Brand';
+                    nav.links = Object.values(project.pages).map(p => p.title);
+                    const foot = createComponentData('footer');
+                    foot.content = `© ${new Date().getFullYear()} ${project.title}. All rights reserved.`;
+                    return [nav, createComponentData('spacer'), foot];
+                }
+            },
+            {
+                id: 'alert-progress',
+                name: 'アラート + 進捗',
+                icon: 'fa-bell',
+                desc: 'お知らせとプログレスバー',
+                build: () => {
+                    const alert = createComponentData('alert');
+                    alert.content = '新機能をリリースしました！ぜひお試しください。';
+                    alert.variant = 'success';
+                    alert.styles.backgroundColor = '#f0fdf4';
+                    alert.styles.color = '#166534';
+                    alert.styles.border = '1px solid #bbf7d0';
+                    const prog = createComponentData('progress');
+                    prog.value = 75;
+                    prog.label = '目標達成率 75%';
+                    return [alert, createComponentData('spacer'), prog];
+                }
+            },
+            {
+                id: 'quote-code',
+                name: '引用 + コード',
+                icon: 'fa-quote-left',
+                desc: '引用文とコードブロック',
+                build: () => {
+                    const q = createComponentData('quote');
+                    q.content = 'デザインは単なる見た目や感触ではない。デザインはそれがどのように機能するかだ。';
+                    q.author = 'スティーブ・ジョブズ';
+                    const code = createComponentData('code');
+                    code.content = 'const beauty = design + function;';
+                    return [q, createComponentData('spacer'), code];
+                }
+            }
+        ];
+
+        function openPresetModal() {
+            const grid = document.getElementById('preset-grid');
+            grid.innerHTML = PRESETS.map(p => `
+                <div class="preset-card bg-slate-700/80 hover:bg-slate-600 border border-slate-600 rounded-lg p-4 text-center"
+                     onclick="applyPreset('${p.id}')">
+                    <i class="fa-solid ${p.icon} text-2xl text-indigo-400 mb-2 block"></i>
+                    <div class="font-semibold text-sm text-slate-100">${p.name}</div>
+                    <div class="text-[10px] text-slate-400 mt-1">${p.desc}</div>
+                </div>
+            `).join('');
+            document.getElementById('preset-modal').classList.remove('hidden');
+        }
+        function closePresetModal() {
+            document.getElementById('preset-modal').classList.add('hidden');
+        }
+        function applyPreset(id) {
+            const preset = PRESETS.find(p => p.id === id);
+            if (!preset) return;
+            saveState();
+            const comps = preset.build();
+            getActivePage().components.push(...comps);
+            closePresetModal();
+            renderCanvas();
+            renderPropertiesPanel();
+        }
+
+        // ===================== VIEWPORT / MODE =====================
+        function setViewport(mode) {
+            currentViewport = mode;
+            const container = document.getElementById('viewport-container');
+            const previewIframe = document.getElementById('preview-iframe');
+            const badge = document.getElementById('viewport-dimensions-badge');
+            document.querySelectorAll('#vp-desktop, #vp-tablet, #vp-mobile').forEach(b => {
+                b.classList.remove('bg-slate-700', 'text-white');
+            });
+            if (mode === 'desktop') {
+                container.style.width = '100%';
+                if (previewIframe) previewIframe.style.width = '100%';
+                document.getElementById('vp-desktop').classList.add('bg-slate-700', 'text-white');
+                badge.textContent = '100% Fluid / Desktop';
+            } else if (mode === 'tablet') {
+                container.style.width = '768px';
+                if (previewIframe) previewIframe.style.width = '768px';
+                document.getElementById('vp-tablet').classList.add('bg-slate-700', 'text-white');
+                badge.textContent = '768px / Tablet';
+            } else {
+                container.style.width = '375px';
+                if (previewIframe) previewIframe.style.width = '375px';
+                document.getElementById('vp-mobile').classList.add('bg-slate-700', 'text-white');
+                badge.textContent = '375px / Mobile';
+            }
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            ['design','blocks','preview'].forEach(m => {
+                document.getElementById(`workspace-${m}`).classList.add('hidden');
+                document.getElementById(`mode-${m}-btn`).className = 'px-3 py-1.5 rounded-md flex items-center space-x-1.5 text-slate-400 hover:text-white transition';
+            });
+            document.getElementById(`workspace-${mode}`).classList.remove('hidden');
+            if (mode === 'design') {
+                document.getElementById('mode-design-btn').className = 'px-3 py-1.5 rounded-md flex items-center space-x-1.5 bg-indigo-600 text-white shadow';
+            } else if (mode === 'blocks') {
+                document.getElementById('mode-blocks-btn').className = 'px-3 py-1.5 rounded-md flex items-center space-x-1.5 bg-amber-600 text-white shadow';
+                renderBlocksWorkspace();
+            } else {
+                document.getElementById('mode-preview-btn').className = 'px-3 py-1.5 rounded-md flex items-center space-x-1.5 bg-emerald-600 text-white shadow';
+                reloadPreview();
+            }
+        }
+
+        // ===================== BLOCKS =====================
+        // Scratch-like: hat / stack / c-shaped with nested children
+        const BLOCK_TEMPLATES = [
+            { id: 'evt_click', cat: 'event', shape: 'hat', color: 'bg-block-event', label: '⚡ [TARGET] がクリックされたとき', target: '', code: 'document.getElementById("[TARGET]")?.addEventListener("click", async function(e) {\n[BODY]\n});' },
+            { id: 'evt_load', cat: 'event', shape: 'hat', color: 'bg-block-event', label: '🚀 ページが開かれたとき', code: 'window.addEventListener("DOMContentLoaded", async function() {\n[BODY]\n});' },
+            { id: 'evt_scroll', cat: 'event', shape: 'hat', color: 'bg-block-event', label: '📜 スクロールされたとき', code: 'window.addEventListener("scroll", async function() {\n[BODY]\n});' },
+            { id: 'ui_set_text', cat: 'ui', shape: 'stack', color: 'bg-block-ui', label: '💬 [TARGET] の文字を [TEXT] に', target: '', text: 'こんにちは', code: 'if(document.getElementById("[TARGET]")) document.getElementById("[TARGET]").innerText = "[TEXT]";' },
+            { id: 'ui_set_css', cat: 'ui', shape: 'stack', color: 'bg-block-style', label: '🎨 [TARGET] の [PROP] を [VAL] に', target: '', prop: 'background-color', val: '#10b981', code: 'if(document.getElementById("[TARGET]")) document.getElementById("[TARGET]").style["[PROP]"] = "[VAL]";' },
+            { id: 'ui_popup', cat: 'ui', shape: 'stack', color: 'bg-block-ui', label: '💬 [MSG] と表示', msg: '押されました！', code: 'alert("[MSG]");' },
+            { id: 'ui_show_hide', cat: 'ui', shape: 'stack', color: 'bg-block-ui', label: '👁 [TARGET] を [ACTION]', target: '', action: 'hide', code: 'var el=document.getElementById("[TARGET]"); if(el) el.style.display = ("[ACTION]"==="hide" ? "none" : "");' },
+            { id: 'ui_toggle_class', cat: 'ui', shape: 'stack', color: 'bg-block-style', label: '🔀 [TARGET] のクラス [CLASS] を切替', target: '', class: 'active', code: 'document.getElementById("[TARGET]")?.classList.toggle("[CLASS]");' },
+            { id: 'ctrl_if', cat: 'control', shape: 'c', color: 'bg-block-control', label: '❓ もし [COND] なら', cond: 'true', code: 'if([COND]) {\n[BODY]\n}' },
+            { id: 'ctrl_if_else', cat: 'control', shape: 'c', color: 'bg-block-control', label: '❓ もし [COND] なら（elseはコード内）', cond: 'true', code: 'if([COND]) {\n[BODY]\n} else {\n  // else側の処理\n}' },
+            { id: 'ctrl_loop', cat: 'control', shape: 'c', color: 'bg-block-control', label: '🔁 [TIMES] 回くりかえす', times: '5', code: 'for(var i=0;i<[TIMES];i++){\n[BODY]\n}' },
+            { id: 'ctrl_while', cat: 'control', shape: 'c', color: 'bg-block-control', label: '🔁 [COND] のあいだくりかえす', cond: 'window.count < 10', code: 'while([COND]) {\n[BODY]\n}' },
+            { id: 'ctrl_wait', cat: 'control', shape: 'stack', color: 'bg-block-control', label: '⏱ [SEC] 秒まつ', sec: '1', code: 'await new Promise(function(r){setTimeout(r, ([SEC])*1000);});' },
+            // Math / number blocks
+            { id: 'math_set', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '🔢 [VAR] = [A]', var: 'n', a: '0', code: 'window["[VAR]"] = Number([A]);' },
+            { id: 'math_add', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '➕ [A] + [B] → [VAR]', a: '1', b: '2', var: 'result', code: 'window["[VAR]"] = Number([A]) + Number([B]);' },
+            { id: 'math_sub', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '➖ [A] - [B] → [VAR]', a: '10', b: '3', var: 'result', code: 'window["[VAR]"] = Number([A]) - Number([B]);' },
+            { id: 'math_mul', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '✖ [A] × [B] → [VAR]', a: '3', b: '4', var: 'result', code: 'window["[VAR]"] = Number([A]) * Number([B]);' },
+            { id: 'math_div', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '➗ [A] ÷ [B] → [VAR]', a: '10', b: '2', var: 'result', code: 'window["[VAR]"] = Number([B])===0?0:(Number([A])/Number([B]));' },
+            { id: 'math_mod', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '％ [A] を [B] で割った余り → [VAR]', a: '10', b: '3', var: 'result', code: 'window["[VAR]"] = Number([A]) % Number([B]);' },
+            { id: 'math_random', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '🎲 [MIN]〜[MAX] の乱数 → [VAR]', min: '1', max: '10', var: 'result', code: '(function(){var lo=Number([MIN]),hi=Number([MAX]);window["[VAR]"]=Math.floor(Math.random()*(hi-lo+1))+lo;})();' },
+            { id: 'math_round', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '◎ [A] を四捨五入 → [VAR]', a: '3.6', var: 'result', code: 'window["[VAR]"] = Math.round(Number([A]));' },
+            { id: 'math_floor', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '▼ [A] を切りすて → [VAR]', a: '3.9', var: 'result', code: 'window["[VAR]"] = Math.floor(Number([A]));' },
+            { id: 'math_abs', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '| [A] | の絶対値 → [VAR]', a: '-5', var: 'result', code: 'window["[VAR]"] = Math.abs(Number([A]));' },
+            { id: 'math_min', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '↓ [A] と [B] の小さい方 → [VAR]', a: '3', b: '7', var: 'result', code: 'window["[VAR]"] = Math.min(Number([A]), Number([B]));' },
+            { id: 'math_max', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '↑ [A] と [B] の大きい方 → [VAR]', a: '3', b: '7', var: 'result', code: 'window["[VAR]"] = Math.max(Number([A]), Number([B]));' },
+            { id: 'math_show', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '👁 数値 [VAR] を [TARGET] に表示', var: 'result', target: '', code: 'if(document.getElementById("[TARGET]")) document.getElementById("[TARGET]").innerText = String(window["[VAR]"]);' },
+            { id: 'math_from_var', cat: 'math', shape: 'stack', color: 'bg-block-math', label: '📥 変数 [SRC] を数値にして [VAR]', src: 'count', var: 'n', code: 'window["[VAR]"] = Number(window["[SRC]"]);' },
+            // Boolean / condition blocks
+            { id: 'bool_eq', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '＝ [A] = [B] → [VAR]', a: '1', b: '1', var: 'flag', code: 'window["[VAR]"] = (Number([A])===Number([B]) || String([A])===String([B]));' },
+            { id: 'bool_neq', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '≠ [A] ≠ [B] → [VAR]', a: '1', b: '2', var: 'flag', code: 'window["[VAR]"] = !(Number([A])===Number([B]) || String([A])===String([B]));' },
+            { id: 'bool_gt', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '＞ [A] > [B] → [VAR]', a: '5', b: '3', var: 'flag', code: 'window["[VAR]"] = Number([A]) > Number([B]);' },
+            { id: 'bool_lt', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '＜ [A] < [B] → [VAR]', a: '2', b: '9', var: 'flag', code: 'window["[VAR]"] = Number([A]) < Number([B]);' },
+            { id: 'bool_gte', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '≧ [A] ≥ [B] → [VAR]', a: '5', b: '5', var: 'flag', code: 'window["[VAR]"] = Number([A]) >= Number([B]);' },
+            { id: 'bool_lte', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '≦ [A] ≤ [B] → [VAR]', a: '3', b: '5', var: 'flag', code: 'window["[VAR]"] = Number([A]) <= Number([B]);' },
+            { id: 'bool_and', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '∧ [A] かつ [B] → [VAR]', a: 'window.flag1', b: 'window.flag2', var: 'flag', code: 'window["[VAR]"] = !!( [A] ) && !!( [B] );' },
+            { id: 'bool_or', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '∨ [A] または [B] → [VAR]', a: 'window.flag1', b: 'window.flag2', var: 'flag', code: 'window["[VAR]"] = !!( [A] ) || !!( [B] );' },
+            { id: 'bool_not', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '¬ [A] でない → [VAR]', a: 'window.flag', var: 'flag', code: 'window["[VAR]"] = !( [A] );' },
+            { id: 'bool_true', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '✓ [VAR] = はい(true)', var: 'flag', code: 'window["[VAR]"] = true;' },
+            { id: 'bool_false', cat: 'bool', shape: 'stack', color: 'bg-block-bool', label: '✗ [VAR] = いいえ(false)', var: 'flag', code: 'window["[VAR]"] = false;' },
+            { id: 'bool_if_flag', cat: 'bool', shape: 'c', color: 'bg-block-bool', label: '❓ もし [VAR] がはい なら', var: 'flag', code: 'if(window["[VAR]"]) {\n[BODY]\n}' },
+            { id: 'var_set', cat: 'var', shape: 'stack', color: 'bg-block-var', label: '🔢 [VAR] を [VAL] に', var: 'count', val: '0', code: 'window["[VAR]"] = [VAL];' },
+            { id: 'var_inc', cat: 'var', shape: 'stack', color: 'bg-block-var', label: '➕ [VAR] を1ふやす', var: 'count', code: 'window["[VAR]"] = (window["[VAR]"]||0) + 1;' },
+            { id: 'net_fetch', cat: 'net', shape: 'c', color: 'bg-block-net', label: '🌐 テキスト取得 [URL] → [VAR] できたら', url: 'https://api.github.com', var: 'text', code: 'fetch("[URL]").then(function(r){return r.text()}).then(function(d){window["[VAR]"]=d;\n[BODY]\n}).catch(function(e){console.error(e);});' },
+            { id: 'net_show_text', cat: 'net', shape: 'stack', color: 'bg-block-net', label: '📄 文字 [VAR] を [TARGET] に表示', var: 'text', target: '', code: 'if(document.getElementById("[TARGET]")) document.getElementById("[TARGET]").innerText = String(window["[VAR]"]||"");' },
+            { id: 'json_fetch', cat: 'json', shape: 'c', color: 'bg-block-json', label: '🌐 JSON取得 [URL] → [VAR] できたら', url: 'https://jsonplaceholder.typicode.com/todos/1', var: 'data', code: 'fetch("[URL]").then(function(r){return r.json()}).then(function(d){window["[VAR]"]=d;\n[BODY]\n}).catch(function(e){console.error(e);});' },
+            { id: 'json_fetch_list', cat: 'json', shape: 'c', color: 'bg-block-json', label: '🌐 JSON配列取得 [URL] → [VAR] できたら', url: 'https://jsonplaceholder.typicode.com/posts?_limit=5', var: 'list', code: 'fetch("[URL]").then(function(r){return r.json()}).then(function(d){window["[VAR]"]=Array.isArray(d)?d:(d.items||d.data||[]);\n[BODY]\n}).catch(function(e){console.error(e);});' },
+            { id: 'json_parse', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '📥 [TEXT] をJSON→ [VAR]', text: '{"name":"太郎"}', var: 'data', code: 'try{window["[VAR]"]=JSON.parse([TEXT_RAW]);}catch(e){console.error(e);window["[VAR]"]=null;}' },
+            { id: 'json_stringify', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '📤 [VAR] を文字にして [OUT]', var: 'data', out: 'jsonStr', code: 'try{window["[OUT]"]=JSON.stringify(window["[VAR]"],null,2);}catch(e){window["[OUT]"]="";}' },
+            { id: 'json_get', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '🔑 [VAR] の [PATH] → [OUT]', var: 'data', path: 'title', out: 'value', code: '(function(){var o=window["[VAR]"];var p="[PATH]".split(".");for(var i=0;i<p.length&&o!=null;i++)o=o[p[i]];window["[OUT]"]=o;})();' },
+            { id: 'json_get_show', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '🔑 [VAR] の [PATH] を [TARGET] に表示', var: 'data', path: 'title', target: '', code: '(function(){var o=window["[VAR]"];var p="[PATH]".split(".");for(var i=0;i<p.length&&o!=null;i++)o=o[p[i]];var el=document.getElementById("[TARGET]");if(el)el.innerText=o==null?"":String(o);})();' },
+            { id: 'json_set', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '✏️ [VAR].[PATH] = [VAL]', var: 'data', path: 'name', val: '"花子"', code: '(function(){if(!window["[VAR]"]||typeof window["[VAR]"]!=="object")window["[VAR]"]={};var o=window["[VAR]"];var p="[PATH]".split(".");for(var i=0;i<p.length-1;i++){if(o[p[i]]==null||typeof o[p[i]]!=="object")o[p[i]]={};o=o[p[i]];}o[p[p.length-1]]=[VAL];})();' },
+            { id: 'json_show', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '👁 [VAR] を [TARGET] に整形表示', var: 'data', target: '', code: '(function(){var el=document.getElementById("[TARGET]");if(!el)return;try{el.innerText=typeof window["[VAR]"]==="string"?window["[VAR]"]:JSON.stringify(window["[VAR]"],null,2);}catch(e){el.innerText=String(window["[VAR]"]);}})();' },
+            { id: 'json_show_html', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '🖼 [VAR] を [TARGET] にHTML表示', var: 'html', target: '', code: '(function(){var el=document.getElementById("[TARGET]");if(!el)return;el.innerHTML=String(window["[VAR]"]||"");})();' },
+            { id: 'json_list_html', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '📋 配列 [VAR] の [PATH] をリストで [TARGET]', var: 'list', path: 'title', target: '', code: '(function(){var arr=window["[VAR]"];var el=document.getElementById("[TARGET]");if(!el)return;if(!Array.isArray(arr)){el.innerText="(配列ではありません)";return;}var path="[PATH]".split(".");function pick(o){for(var i=0;i<path.length&&o!=null;i++)o=o[path[i]];return o;}var html="<ul style=\\"margin:0;padding-left:1.2em\\">";arr.forEach(function(it){var v=path[0]===""?it:pick(it);html+="<li>"+String(v==null?"":v)+"</li>";});html+="</ul>";el.innerHTML=html;})();' },
+            { id: 'json_len', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '📏 [VAR] の件数 → [OUT]', var: 'list', out: 'len', code: '(function(){var v=window["[VAR]"];window["[OUT]"]=Array.isArray(v)?v.length:(v&&typeof v==="object"?Object.keys(v).length:0);})();' },
+            { id: 'json_save', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '💾 [VAR] を保存キー [KEY]', var: 'data', key: 'appData', code: 'try{localStorage.setItem("[KEY]",JSON.stringify(window["[VAR]"]));}catch(e){console.error(e);}' },
+            { id: 'json_load', cat: 'json', shape: 'c', color: 'bg-block-json', label: '📂 キー [KEY] を読込→ [VAR] できたら', key: 'appData', var: 'data', code: 'try{var _s=localStorage.getItem("[KEY]");window["[VAR]"]=_s?JSON.parse(_s):null;\n[BODY]\n}catch(e){console.error(e);window["[VAR]"]=null;}' },
+            { id: 'json_foreach', cat: 'json', shape: 'c', color: 'bg-block-json', label: '🔁 配列 [VAR] の各 [ITEM]', var: 'list', item: 'item', code: '(function(){var arr=window["[VAR]"];if(!Array.isArray(arr))return;arr.forEach(function([ITEM],_i){\n[BODY]\n});})();' },
+            { id: 'json_post', cat: 'json', shape: 'c', color: 'bg-block-json', label: '📮 [URL] に [VAR] を送る できたら', url: 'https://jsonplaceholder.typicode.com/posts', var: 'data', code: 'fetch("[URL]",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(window["[VAR]"]||{})}).then(function(r){return r.json()}).then(function(d){window["postResult"]=d;\n[BODY]\n}).catch(function(e){console.error(e)});' },
+            { id: 'json_from_text', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '📝 [TARGET] の文字をJSON→ [VAR]', target: '', var: 'data', code: '(function(){var el=document.getElementById("[TARGET]");if(!el)return;try{window["[VAR]"]=JSON.parse(el.innerText||el.value||"");}catch(e){console.error(e);window["[VAR]"]=null;}})();' },
+            { id: 'json_log', cat: 'json', shape: 'stack', color: 'bg-block-json', label: '🐞 [VAR] をコンソールに出す', var: 'data', code: 'console.log("[VAR]", window["[VAR]"]);' },
+            { id: 'anim_fade', cat: 'anim', shape: 'stack', color: 'bg-block-anim', label: '✨ [TARGET] をフェードイン', target: '', code: 'var el=document.getElementById("[TARGET]");if(el){el.style.opacity="0";el.style.transition="opacity 0.6s";setTimeout(function(){el.style.opacity="1";},50);}' },
+            { id: 'anim_slide', cat: 'anim', shape: 'stack', color: 'bg-block-anim', label: '➡️ [TARGET] をスライドイン', target: '', code: 'var el=document.getElementById("[TARGET]");if(el){el.style.transform="translateX(-40px)";el.style.opacity="0";el.style.transition="all 0.5s ease";setTimeout(function(){el.style.transform="";el.style.opacity="1";},50);}' },
+            { id: 'sensor_gps', cat: 'sensor', shape: 'stack', color: 'bg-block-sensor', label: '📍 GPSを [TARGET] に表示', target: '', code: 'navigator.geolocation.getCurrentPosition(function(p){if(document.getElementById("[TARGET]")) document.getElementById("[TARGET]").innerText="緯度:"+p.coords.latitude+", 経度:"+p.coords.longitude;});' },
+            { id: 'storage_save', cat: 'var', shape: 'stack', color: 'bg-block-var', label: '💾 [KEY] = [VAL] を保存', key: 'myKey', val: '"value"', code: 'localStorage.setItem("[KEY]", [VAL]);' },
+            { id: 'storage_load', cat: 'var', shape: 'stack', color: 'bg-block-var', label: '📂 [KEY] を [TARGET] に表示', key: 'myKey', target: '', code: 'var v=localStorage.getItem("[KEY]"); if(document.getElementById("[TARGET]")&&v) document.getElementById("[TARGET]").innerText=v;' }
+        ];
+
+        let blockDrag = null; // { source:'palette'|'move', templateId?, id?, fromList? }
+
+        function normalizeBlocksTree(list) {
+            if (!Array.isArray(list)) return [];
+            return list.map(function(b) {
+                var copy = Object.assign({}, b);
+                if (!copy.children) copy.children = [];
+                else copy.children = normalizeBlocksTree(copy.children);
+                if (!copy.shape) {
+                    var t = BLOCK_TEMPLATES.find(function(x){ return x.id === (copy.id || copy.templateId); });
+                    copy.shape = (t && t.shape) || (copy.cat === 'event' ? 'hat' : 'stack');
+                }
+                return copy;
+            });
+        }
+
+        function findBlockInTree(list, id, parentList) {
+            parentList = parentList || list;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].instanceId === id) return { block: list[i], list: list, index: i, parentList: parentList };
+                if (list[i].children && list[i].children.length) {
+                    var f = findBlockInTree(list[i].children, id, list);
+                    if (f) return f;
+                }
+            }
+            return null;
+        }
+
+        function removeBlockFromTree(id) {
+            var f = findBlockInTree(project.blocks, id);
+            if (!f) return null;
+            var removed = f.list.splice(f.index, 1)[0];
+            return removed;
+        }
+
+        function filterBlockCategory(cat) { renderBlockTemplates(cat); }
+
+        function renderBlockTemplates(category) {
+            category = category || 'all';
+            var container = document.getElementById('block-templates-list');
+            container.innerHTML = '';
+            var filtered = category === 'all' ? BLOCK_TEMPLATES : BLOCK_TEMPLATES.filter(function(b){ return b.cat === category; });
+            filtered.forEach(function(tmpl) {
+                var item = document.createElement('div');
+                item.className = 'scratch-palette-item ' + tmpl.color + ' text-white';
+                item.draggable = true;
+                item.ondragstart = function(e) {
+                    blockDrag = { source: 'palette', templateId: tmpl.id };
+                    e.dataTransfer.effectAllowed = 'copy';
+                    e.dataTransfer.setData('text/plain', tmpl.id);
+                };
+                item.ondragend = function() { blockDrag = null; };
+                item.onclick = function() { addBlockToWorkspace(tmpl.id, null); };
+                var shapeHint = tmpl.shape === 'hat' ? '帽子' : (tmpl.shape === 'c' ? 'C型' : '積む');
+                item.innerHTML = '<div class="flex justify-between items-center gap-2"><span>' +
+                    tmpl.label.replace(/\[(.*?)\]/g, '<span class="bg-black/25 px-1 rounded text-[10px]">$1</span>') +
+                    '</span><span class="text-[9px] opacity-70 whitespace-nowrap">' + shapeHint + '</span></div>';
+                container.appendChild(item);
+            });
+        }
+
+        function createBlockInstance(templateId) {
+            var tmpl = BLOCK_TEMPLATES.find(function(b){ return b.id === templateId; });
+            if (!tmpl) return null;
+            var instance = JSON.parse(JSON.stringify(tmpl));
+            instance.instanceId = 'blk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+            instance.children = [];
+            return instance;
+        }
+
+        function addBlockToWorkspace(templateId, parentId) {
+            saveState();
+            var instance = createBlockInstance(templateId);
+            if (!instance) return;
+            if (parentId) {
+                var f = findBlockInTree(project.blocks, parentId);
+                if (f && (f.block.shape === 'hat' || f.block.shape === 'c')) {
+                    f.block.children.push(instance);
+                } else {
+                    project.blocks.push(instance);
+                }
+            } else {
+                project.blocks.push(instance);
+            }
+            renderBlocksWorkspace();
+        }
+
+        function onWorkspaceDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drop-active');
+        }
+        function onWorkspaceDragLeave(e) {
+            e.currentTarget.classList.remove('drop-active');
+        }
+        function onWorkspaceDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.remove('drop-active');
+            if (!blockDrag) return;
+            saveState();
+            if (blockDrag.source === 'palette') {
+                var inst = createBlockInstance(blockDrag.templateId);
+                if (inst) project.blocks.push(inst);
+            } else if (blockDrag.source === 'move' && blockDrag.id) {
+                var moved = removeBlockFromTree(blockDrag.id);
+                if (moved) project.blocks.push(moved);
+            }
+            blockDrag = null;
+            renderBlocksWorkspace();
+        }
+
+        function onMouthDragOver(e, parentId) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.add('drop-active');
+        }
+        function onMouthDragLeave(e) {
+            e.currentTarget.classList.remove('drop-active');
+        }
+        function onMouthDrop(e, parentId) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.remove('drop-active');
+            if (!blockDrag) return;
+            saveState();
+            var parentFound = findBlockInTree(project.blocks, parentId);
+            if (!parentFound) return;
+            if (blockDrag.source === 'palette') {
+                var inst = createBlockInstance(blockDrag.templateId);
+                if (inst && inst.shape !== 'hat') parentFound.block.children.push(inst);
+                else if (inst) project.blocks.push(inst);
+            } else if (blockDrag.source === 'move' && blockDrag.id && blockDrag.id !== parentId) {
+                // prevent dropping into own descendant
+                var moving = findBlockInTree(project.blocks, blockDrag.id);
+                if (!moving) return;
+                var isDesc = false;
+                (function check(list) {
+                    for (var i = 0; i < list.length; i++) {
+                        if (list[i].instanceId === parentId) { isDesc = true; return; }
+                        if (list[i].children) check(list[i].children);
+                    }
+                })(moving.block.children || []);
+                if (isDesc) return;
+                var moved = removeBlockFromTree(blockDrag.id);
+                if (moved && moved.shape !== 'hat') parentFound.block.children.push(moved);
+                else if (moved) project.blocks.push(moved);
+            }
+            blockDrag = null;
+            renderBlocksWorkspace();
+        }
+
+        function renderBlocksWorkspace() {
+            project.blocks = normalizeBlocksTree(project.blocks || []);
+            var container = document.getElementById('blocks-script-workspace');
+            container.className = 'flex-1 scratch-workspace-drop overflow-y-auto bg-slate-900/50';
+            container.ondragover = onWorkspaceDragOver;
+            container.ondragleave = onWorkspaceDragLeave;
+            container.ondrop = onWorkspaceDrop;
+
+            if (!project.blocks.length) {
+                container.innerHTML = '<div class="text-slate-500 text-center py-16 pointer-events-none">' +
+                    '<i class="fa-solid fa-puzzle-piece text-3xl mb-2 text-slate-600 block"></i>' +
+                    '<p class="font-medium text-slate-400">ブロックをここにドラッグ</p>' +
+                    '<p class="text-xs mt-1">上から「イベント（帽子）」→ 中に処理を積むとScratch風になります</p></div>';
+                generateJavaScriptCode();
+                return;
+            }
+            container.innerHTML = '';
+            var stack = document.createElement('div');
+            stack.className = 'space-y-1 max-w-xl';
+            project.blocks.forEach(function(blk) {
+                stack.appendChild(renderScratchBlock(blk, 0));
+            });
+            container.appendChild(stack);
+            generateJavaScriptCode();
+        }
+
+        function renderScratchBlock(blk, depth) {
+            var wrap = document.createElement('div');
+            wrap.className = 'scratch-block ' + (blk.shape || 'stack') + ' ' + (blk.color || 'bg-block-ui');
+            wrap.dataset.id = blk.instanceId;
+            wrap.draggable = true;
+            wrap.ondragstart = function(e) {
+                e.stopPropagation();
+                blockDrag = { source: 'move', id: blk.instanceId };
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', blk.instanceId);
+                setTimeout(function(){ wrap.style.opacity = '0.45'; }, 0);
+            };
+            wrap.ondragend = function() {
+                wrap.style.opacity = '1';
+                blockDrag = null;
+                document.querySelectorAll('.drop-active').forEach(function(el){ el.classList.remove('drop-active'); });
+            };
+
+            var head = document.createElement('div');
+            head.className = 'scratch-head';
+            head.innerHTML = buildBlockLabelHtml(blk);
+            // delete btn
+            var del = document.createElement('span');
+            del.className = 'scratch-delete';
+            del.innerHTML = '&times;';
+            del.title = '削除';
+            del.onclick = function(e) {
+                e.stopPropagation();
+                saveState();
+                removeBlockFromTree(blk.instanceId);
+                renderBlocksWorkspace();
+            };
+            head.appendChild(del);
+            wrap.appendChild(head);
+
+            if (blk.shape === 'hat' || blk.shape === 'c') {
+                var mouth = document.createElement('div');
+                mouth.className = 'scratch-mouth';
+                mouth.ondragover = function(e){ onMouthDragOver(e, blk.instanceId); };
+                mouth.ondragleave = onMouthDragLeave;
+                mouth.ondrop = function(e){ onMouthDrop(e, blk.instanceId); };
+                if (!blk.children || !blk.children.length) {
+                    var empty = document.createElement('div');
+                    empty.className = 'scratch-mouth-label';
+                    empty.textContent = 'ここにブロックをドロップ';
+                    mouth.appendChild(empty);
+                } else {
+                    blk.children.forEach(function(ch) {
+                        mouth.appendChild(renderScratchBlock(ch, depth + 1));
+                    });
+                }
+                wrap.appendChild(mouth);
+                if (blk.shape === 'c') {
+                    var foot = document.createElement('div');
+                    foot.className = 'scratch-foot';
+                    foot.textContent = 'ここまで';
+                    wrap.appendChild(foot);
+                }
+            }
+
+            if (blk.shape === 'stack' || blk.shape === 'hat') {
+                var notch = document.createElement('div');
+                notch.className = 'scratch-notch';
+                wrap.appendChild(notch);
+            }
+            return wrap;
+        }
+
+        function buildBlockLabelHtml(blk) {
+            var labelHtml = blk.label || blk.id;
+            var comps = flattenComponents(getActivePage().components);
+            if (labelHtml.indexOf('[TARGET]') !== -1) {
+                var sel = '<select onchange="updateBlockParam(\'' + blk.instanceId + '\',\'target\',this.value)">';
+                if (!comps.length) sel += '<option value="">(要素なし)</option>';
+                comps.forEach(function(c) {
+                    sel += '<option value="' + c.id + '"' + (blk.target === c.id ? ' selected' : '') + '>#' + c.id.split('_').pop() + ' (' + c.type + ')</option>';
+                });
+                sel += '</select>';
+                labelHtml = labelHtml.split('[TARGET]').join(sel);
+            }
+            ['TEXT','MSG','PROP','VAL','URL','VAR','COND','CLASS','ACTION','TIMES','KEY','OUT','PATH','ITEM','A','B','MIN','MAX','SEC','SRC'].forEach(function(k) {
+                var key = k.toLowerCase();
+                if (labelHtml.indexOf('[' + k + ']') !== -1) {
+                    var safeVal = String(blk[key] != null ? blk[key] : '').replace(/"/g, '&quot;');
+                    var inp = '<input type="text" value="' + safeVal + '" onchange="updateBlockParam(\'' + blk.instanceId + '\',\'' + key + '\',this.value)">';
+                    labelHtml = labelHtml.split('[' + k + ']').join(inp);
+                }
+            });
+            return '<div class="flex flex-wrap items-center gap-1">' + labelHtml + '</div>';
+        }
+
+        function flattenComponents(list, acc) {
+            acc = acc || [];
+            (list || []).forEach(function(c) {
+                acc.push(c);
+                if (c.children) flattenComponents(c.children, acc);
+            });
+            return acc;
+        }
+
+        function updateBlockParam(id, key, val) {
+            var f = findBlockInTree(project.blocks, id);
+            if (f) {
+                f.block[key] = val;
+                generateJavaScriptCode();
+            }
+        }
+
+        function removeBlock(id) {
+            saveState();
+            removeBlockFromTree(id);
+            renderBlocksWorkspace();
+        }
+
+        function clearBlocks() {
+            if (confirm('すべてのブロックを消去しますか？')) {
+                saveState();
+                project.blocks = [];
+                renderBlocksWorkspace();
+            }
+        }
+
+        function fillBlockCode(blk) {
+            var snippet = blk.code || '';
+            if (snippet.indexOf('[TEXT_RAW]') !== -1) {
+                snippet = snippet.split('[TEXT_RAW]').join(JSON.stringify(blk.text != null ? blk.text : ''));
+            }
+            ['TARGET','TEXT','MSG','PROP','VAL','URL','KEY','VAR','TIMES','COND','CLASS','ACTION','OUT','PATH','ITEM','A','B','MIN','MAX','SEC','SRC'].forEach(function(k) {
+                var val = blk[k.toLowerCase()];
+                snippet = snippet.split('[' + k + ']').join(val != null ? String(val) : '');
+            });
+            var body = '';
+            if (blk.children && blk.children.length) {
+                body = blk.children.map(function(ch) {
+                    return fillBlockCode(ch).split('\n').map(function(line){ return '  ' + line; }).join('\n');
+                }).join('\n');
+            } else {
+                body = '  // (空)';
+            }
+            snippet = snippet.split('[BODY]').join(body);
+            return snippet;
+        }
+
+        function generateJavaScriptCode() {
+            project.blocks = normalizeBlocksTree(project.blocks || []);
+            var code = '// WebCraft Scratch-style blocks\n';
+            project.blocks.forEach(function(blk) {
+                code += fillBlockCode(blk) + '\n\n';
+            });
+            code += [
+                '// Modal helpers',
+                '(function(){',
+                '  function openModal(el){ if(!el) return; el.style.display="flex"; el.setAttribute("data-open","1"); }',
+                '  function closeModal(el){ if(!el) return; el.style.display="none"; el.removeAttribute("data-open"); }',
+                '  document.querySelectorAll("[data-modal-trigger]").forEach(function(btn){',
+                '    btn.addEventListener("click", function(e){ e.preventDefault(); openModal(document.getElementById(btn.getAttribute("data-modal-trigger"))); });',
+                '  });',
+                '  document.querySelectorAll("[data-modal-close]").forEach(function(btn){',
+                '    btn.addEventListener("click", function(){ closeModal(btn.closest("[data-modal]")); });',
+                '  });',
+                '  document.querySelectorAll("[data-modal]").forEach(function(modal){',
+                '    modal.addEventListener("click", function(e){ if(e.target===modal) closeModal(modal); });',
+                '  });',
+                '  document.addEventListener("keydown", function(e){',
+                '    if(e.key==="Escape") document.querySelectorAll("[data-modal][data-open=\\"1\\"]").forEach(closeModal);',
+                '  });',
+                '})();',
+                ''
+            ].join('\n');
+            var el = document.getElementById('generated-js-code');
+            if (el) el.textContent = code;
+            return code;
+        }
+
+        // ===================== EXPORT / PREVIEW =====================
+        function generateCompleteHTML(pageKey = null) {
+            const key = pageKey || project.activePage;
+            const page = project.pages[key];
+            if (!page) return '';
+            const settings = page.settings || {};
+            let bodyContent = '';
+            let extraScripts = [];
+
+            function styleToAttr(styles, type) {
+                if (!styles) return '';
+                const skipKeys = new Set(['customCSS']);
+                const layoutTypes = new Set(['container', 'row', 'grid', 'section']);
+                const entries = Object.entries(styles).filter(([k, v]) => {
+                    if (skipKeys.has(k)) return false;
+                    if (v === undefined || v === null || v === '') return false;
+                    // Drop design-only dashed borders leftover from older projects
+                    if (k === 'border' && typeof v === 'string' && v.includes('dashed')) return false;
+                    if (k === 'minHeight' && layoutTypes.has(type) && !styles.height) return false;
+                    return true;
+                });
+                let css = entries.map(([k, v]) => {
+                    const cssKey = k.replace(/([A-Z])/g, '-$1').toLowerCase();
+                    return `${cssKey}:${v}`;
+                }).join(';');
+                if (styles.customCSS) css += (css ? ';' : '') + styles.customCSS;
+                if (type === 'grid') {
+                    if (!/display\s*:/.test(css)) css += (css ? ';' : '') + 'display:grid';
+                    if (!/grid-template-columns/.test(css)) {
+                        const cols = (styles && styles.gridTemplateColumns) || null;
+                        // columns may live on comp, handled by caller
+                    }
+                }
+                if (type === 'row' && !/display\s*:/.test(css)) {
+                    css += (css ? ';' : '') + 'display:flex;flex-wrap:wrap';
+                }
+                return css;
+            }
+
+            function safeScriptJson(obj) {
+                // Escape < > & so embedded JSON cannot close a script tag in the exported HTML
+                return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+            }
+
+            function renderCompHTML(comp) {
+                const styleAttr = styleToAttr(comp.styles, comp.type);
+                let nodeStr = '';
+                switch (comp.type) {
+                    case 'heading':
+                        nodeStr = `<${comp.level||'h2'} id="${comp.id}" style="${styleAttr}">${comp.content||''}</${comp.level||'h2'}>`;
+                        break;
+                    case 'paragraph':
+                        nodeStr = `<p id="${comp.id}" style="${styleAttr}">${comp.content||''}</p>`;
+                        break;
+                    case 'button':
+                        if (comp.href) {
+                            const targetAttr = comp.target === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
+                            nodeStr = `<a id="${comp.id}" href="${comp.href}"${targetAttr} style="${styleAttr}">${comp.content||''}</a>`;
+                        } else {
+                            nodeStr = `<button id="${comp.id}" style="${styleAttr}">${comp.content||''}</button>`;
+                        }
+                        break;
+                    case 'link':
+                        nodeStr = `<a id="${comp.id}" href="${comp.href||'#'}" style="${styleAttr}">${comp.content||''}</a>`;
+                        break;
+                    case 'list':
+                        const tag = comp.listType === 'ol' ? 'ol' : 'ul';
+                        nodeStr = `<${tag} id="${comp.id}" style="${styleAttr};padding-left:1.5rem">${(comp.items||[]).map(i=>`<li>${i}</li>`).join('')}</${tag}>`;
+                        break;
+                    case 'quote':
+                        nodeStr = `<blockquote id="${comp.id}" style="${styleAttr}"><p>${comp.content||''}</p>${comp.author?`<footer style="margin-top:8px;font-size:13px;opacity:0.8">— ${comp.author}</footer>`:''}</blockquote>`;
+                        break;
+                    case 'code':
+                        nodeStr = `<pre id="${comp.id}" style="${styleAttr}"><code>${escapeHtml(comp.content||'')}</code></pre>`;
+                        break;
+                    case 'badge':
+                        nodeStr = `<span id="${comp.id}" style="${styleAttr}">${comp.content||''}</span>`;
+                        break;
+                    case 'image':
+                        nodeStr = `<img id="${comp.id}" src="${comp.src||''}" alt="${escapeAttr(comp.alt||'')}" style="max-width:100%;height:auto;${styleAttr}" />`;
+                        break;
+                    case 'video':
+                        nodeStr = `<video id="${comp.id}" src="${comp.src||''}" controls playsinline style="max-width:100%;${styleAttr}"></video>`;
+                        break;
+                    case 'audio':
+                        nodeStr = `<audio id="${comp.id}" src="${comp.src}" controls style="${styleAttr}"></audio>`;
+                        break;
+                    case 'icon':
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}"><i class="${comp.iconClass||'fa-solid fa-star'}" style="font-size:${comp.iconSize||'32px'}"></i></div>`;
+                        break;
+                    case 'spacer':
+                        nodeStr = `<div id="${comp.id}" style="height:${comp.height||'40px'};${styleAttr}"></div>`;
+                        break;
+                    case 'divider':
+                        nodeStr = `<hr id="${comp.id}" style="${styleAttr}" />`;
+                        break;
+                    case 'input':
+                        nodeStr = `<input id="${comp.id}" type="text" placeholder="${comp.placeholder||''}" style="${styleAttr}" />`;
+                        break;
+                    case 'textarea':
+                        nodeStr = `<textarea id="${comp.id}" placeholder="${comp.placeholder||''}" rows="${comp.rows||4}" style="${styleAttr}"></textarea>`;
+                        break;
+                    case 'select':
+                        nodeStr = `<select id="${comp.id}" style="${styleAttr}">${(comp.options||[]).map(o=>`<option>${o}</option>`).join('')}</select>`;
+                        break;
+                    case 'checkbox':
+                        nodeStr = `<label id="${comp.id}" style="${styleAttr}"><input type="checkbox" ${comp.checked?'checked':''}> ${comp.label||''}</label>`;
+                        break;
+                    case 'table':
+                        let tableRows = (comp.data||[]).map((row,ri) => {
+                            const cells = row.map(c => ri===0 ? `<th style="border:1px solid #e2e8f0;padding:8px 12px;background:#f1f5f9">${c}</th>` : `<td style="border:1px solid #e2e8f0;padding:8px 12px">${c}</td>`).join('');
+                            return `<tr>${cells}</tr>`;
+                        }).join('');
+                        nodeStr = `<table id="${comp.id}" style="${styleAttr};border-collapse:collapse;width:100%">${tableRows}</table>`;
+                        break;
+                    case 'map':
+                        nodeStr = `<iframe id="${comp.id}" src="${comp.embedUrl}" width="100%" height="280" style="border:0;${styleAttr}" loading="lazy"></iframe>`;
+                        break;
+                    case 'gamecanvas':
+                        nodeStr = `<canvas id="${comp.id}" width="${comp.width||480}" height="${comp.height||320}" style="${styleAttr}"></canvas>`;
+                        break;
+                    case 'hero':
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}"><div>${comp.content||''}</div><div style="font-size:18px;font-weight:400;margin-top:12px;opacity:0.9">${comp.subtitle||''}</div></div>`;
+                        break;
+                    case 'navbar':
+                        const linksHtml = (comp.links||[]).map(l => `<span style="opacity:0.9;font-size:14px">${l}</span>`).join('');
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}"><span style="font-weight:700;font-size:18px">${comp.brand||'Brand'}</span><div style="display:flex;gap:20px">${linksHtml}</div></div>`;
+                        break;
+                    case 'footer':
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}">${comp.content||''}</div>`;
+                        break;
+                    case 'alert':
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}" role="alert">${comp.content||''}</div>`;
+                        break;
+                    case 'progress':
+                        const pct = Math.min(100, Math.max(0, Number(comp.value)||0));
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}"><div style="font-size:13px;margin-bottom:6px">${comp.label||pct+'%'}</div><div style="height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#4f46e5,#06b6d4);border-radius:999px"></div></div></div>`;
+                        break;
+                    case 'accordion':
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}">${(comp.items||[]).map((item,i) =>
+                            `<details style="border:1px solid #e2e8f0;${i>0?'border-top:none':''}"><summary style="padding:12px 16px;cursor:pointer;font-weight:600;background:#f8fafc">${escapeHtml(item.title||'')}</summary><div style="padding:12px 16px">${item.content||''}</div></details>`
+                        ).join('')}</div>`;
+                        break;
+                    case 'tabs':
+                        // Tabs with HTML content — script collected separately to avoid nested script issues
+                        const tabId = comp.id;
+                        const tabsPayload = (comp.tabs || []).map(t => ({ label: t.label || '', content: t.content || '' }));
+                        nodeStr = `<div id="${tabId}" style="${styleAttr}">
+                            <div style="display:flex;border-bottom:2px solid #e2e8f0;gap:4px;flex-wrap:wrap" data-tabs-bar>
+                                ${tabsPayload.map((t,i) => `<button type="button" data-tab-idx="${i}" style="padding:8px 16px;border:none;background:${i===0?'#4f46e5':'transparent'};color:${i===0?'#fff':'#64748b'};border-radius:6px 6px 0 0;cursor:pointer;font-size:13px">${escapeHtml(t.label)}</button>`).join('')}
+                            </div>
+                            <div data-tabs-body style="padding:16px;background:#f8fafc;min-height:60px">${tabsPayload[0] ? tabsPayload[0].content : ''}</div>
+                        </div>`;
+                        extraScripts.push(`(function(){
+  var root=document.getElementById(${JSON.stringify(tabId)});
+  if(!root)return;
+  var tabs=${safeScriptJson(tabsPayload)};
+  root.querySelectorAll('[data-tab-idx]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var idx=+btn.getAttribute('data-tab-idx');
+      root.querySelectorAll('[data-tab-idx]').forEach(function(b,j){
+        b.style.background=j===idx?'#4f46e5':'transparent';
+        b.style.color=j===idx?'#fff':'#64748b';
+      });
+      var body=root.querySelector('[data-tabs-body]');
+      if(body) body.innerHTML=(tabs[idx]&&tabs[idx].content)||'';
+    });
+  });
+})();`);
+                        break;
+                    case 'modal':
+                        const mid = comp.id + '_modal';
+                        nodeStr = `
+                            <button id="${comp.id}" data-modal-trigger="${mid}" style="background:#4f46e5;color:#fff;padding:10px 20px;border:none;border-radius:8px;cursor:pointer">${escapeHtml(comp.triggerText||'開く')}</button>
+                            <div id="${mid}" data-modal style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
+                                <div data-modal-panel style="background:#fff;border-radius:12px;padding:24px;max-width:480px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.2);max-height:85vh;overflow:auto">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px">
+                                        <strong style="font-size:18px">${escapeHtml(comp.title||'')}</strong>
+                                        <button type="button" data-modal-close style="border:none;background:none;font-size:22px;cursor:pointer;line-height:1;color:#64748b;padding:0 4px">&times;</button>
+                                    </div>
+                                    <div class="modal-body-html">${comp.content||''}</div>
+                                </div>
+                            </div>`;
+                        break;
+                    case 'cta':
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}">
+                            <div style="font-size:28px;font-weight:700;margin-bottom:8px">${comp.content||''}</div>
+                            <div style="opacity:0.85;margin-bottom:20px">${comp.subtitle||''}</div>
+                            <a href="${comp.href||'#'}" style="display:inline-block;background:#4f46e5;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600">${comp.buttonText||'詳細'}</a>
+                        </div>`;
+                        break;
+                    case 'pricing':
+                        const feats = (comp.features||[]).map(f => `<li style="padding:6px 0;border-bottom:1px solid #f1f5f9">✓ ${f}</li>`).join('');
+                        nodeStr = `<div id="${comp.id}" style="${styleAttr}">
+                            <div style="font-size:14px;font-weight:600;color:#6366f1;margin-bottom:8px">${comp.planName||''}</div>
+                            <div style="font-size:36px;font-weight:800;margin-bottom:4px">${comp.price||''}<span style="font-size:14px;font-weight:400;opacity:0.7">${comp.period||''}</span></div>
+                            <ul style="list-style:none;padding:0;margin:20px 0;text-align:left">${feats}</ul>
+                            <button style="width:100%;background:#4f46e5;color:#fff;padding:12px;border:none;border-radius:8px;font-weight:600;cursor:pointer">${comp.buttonText||'購入'}</button>
+                        </div>`;
+                        break;
+                    case 'section':
+                    case 'container':
+                    case 'row':
+                    case 'grid':
+                    case 'card':
+                        const childrenHtml = (comp.children||[]).map(renderCompHTML).join('\n');
+                        let extraStyle = styleAttr || '';
+                        if (comp.type === 'grid') {
+                            const cols = comp.columns || 3;
+                            const gap = comp.gap || '16px';
+                            if (!/display\s*:/.test(extraStyle)) extraStyle += (extraStyle ? ';' : '') + 'display:grid';
+                            if (!/grid-template-columns/.test(extraStyle)) extraStyle += `;grid-template-columns:repeat(${cols},minmax(0,1fr))`;
+                            if (!/gap\s*:/.test(extraStyle)) extraStyle += `;gap:${gap}`;
+                        }
+                        if (comp.type === 'row') {
+                            if (!/display\s*:/.test(extraStyle)) extraStyle += (extraStyle ? ';' : '') + 'display:flex';
+                            if (!/flex-wrap/.test(extraStyle)) extraStyle += ';flex-wrap:wrap';
+                            if (!/gap\s*:/.test(extraStyle) && !(comp.styles && comp.styles.gap)) extraStyle += ';gap:16px';
+                        }
+                        nodeStr = `<div id="${comp.id}" style="${extraStyle}">${childrenHtml}</div>`;
+                        break;
+                }
+                return nodeStr;
+            }
+
+            page.components.forEach(c => { bodyContent += renderCompHTML(c) + '\n'; });
+
+            const scriptCode = generateJavaScriptCode();
+            const allScripts = [scriptCode, ...extraScripts].filter(Boolean).join('\n\n');
+            const metaDesc = page.description ? `<meta name="description" content="${escapeAttr(page.description)}">` : '';
+            const maxW = settings.maxWidth || '100%';
+            const bodyPad = settings.padding || '24px';
+            return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(project.title)} - ${escapeHtml(page.title)}</title>
+  ${metaDesc}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: ${settings.fontFamily || "system-ui, -apple-system, 'Segoe UI', sans-serif"};
+      margin: 0 auto;
+      padding: ${bodyPad};
+      background-color: ${settings.backgroundColor || '#ffffff'};
+      color: #1e293b;
+      line-height: 1.6;
+      max-width: ${maxW};
+      width: 100%;
+    }
+    img, video { max-width: 100%; height: auto; display: block; }
+    iframe { max-width: 100%; }
+    a { color: inherit; }
+    button, input, textarea, select { font: inherit; }
+    table { border-collapse: collapse; width: 100%; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    [data-modal] { display: none; }
+    [data-modal][data-open="1"] { display: flex !important; }
+    ${settings.customCSS || ''}
+  </style>
+</head>
+<body>
+${bodyContent}
+<script>
+${allScripts}
+<\/script>
+</body>
+</html>`;
+        }
+
+        function reloadPreview() {
+            const iframe = document.getElementById('preview-iframe');
+            const doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(generateCompleteHTML());
+            doc.close();
+        }
+
+        // ===================== ASSETS =====================
+        function openAssetManager() {
+            renderAssetsList();
+            document.getElementById('asset-modal').classList.remove('hidden');
+        }
+        function closeAssetManager() {
+            document.getElementById('asset-modal').classList.add('hidden');
+        }
+        function handleAssetUpload(event) {
+            Array.from(event.target.files || []).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    project.assets.push({ name: file.name, type: file.type, dataUrl: e.target.result });
+                    renderAssetsList();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        function renderAssetsList() {
+            const container = document.getElementById('assets-list');
+            if (!project.assets.length) {
+                container.innerHTML = `<p class="text-slate-400 text-center py-4">アセットなし</p>`;
+                return;
+            }
+            container.innerHTML = project.assets.map((a, i) => `
+                <div class="bg-slate-700/60 p-2 rounded flex items-center justify-between text-xs">
+                    <div class="flex items-center space-x-2 truncate">
+                        <i class="fa-solid fa-file text-indigo-400"></i>
+                        <span class="truncate text-slate-200">${a.name}</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="navigator.clipboard.writeText('${a.dataUrl}');alert('コピーしました')" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-0.5 rounded text-[10px]">URL</button>
+                        <button onclick="project.assets.splice(${i},1);renderAssetsList()" class="text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`).join('');
+        }
+
+        // ===================== SAVE / LOAD / EXPORT =====================
+        function saveProjectJSON() {
+            const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+            saveAs(blob, `${project.title.replace(/\s+/g, '_')}_project.json`);
+        }
+        function triggerProjectLoad() {
+            document.getElementById('project-file-input').click();
+        }
+        function loadProjectJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    project = JSON.parse(ev.target.result);
+                    Object.values(project.pages).forEach(p => {
+                        if (!p.settings) p.settings = { backgroundColor: '#ffffff', maxWidth: '100%', padding: '24px', fontFamily: "'Zen Kaku Gothic New', sans-serif", customCSS: '' };
+                        if (p.description === undefined) p.description = '';
+                    });
+                    selectedElementId = null;
+                    document.getElementById('project-title').value = project.title || 'WebCraft Project';
+                    refreshAll();
+                    alert('プロジェクトを読み込みました');
+                } catch (err) {
+                    alert('読み込みに失敗しました');
+                }
+            };
+            reader.readAsText(file);
+        }
+        function exportSingleHTML() {
+            const blob = new Blob([generateCompleteHTML()], { type: 'text/html;charset=utf-8' });
+            saveAs(blob, `${project.activePage}.html`);
+        }
+        function exportZIPPackage() {
+            const zip = new JSZip();
+            zip.file('index.html', generateCompleteHTML());
+            if (project.assets.length) {
+                const folder = zip.folder('assets');
+                project.assets.forEach(a => {
+                    const b64 = a.dataUrl.split(',')[1];
+                    if (b64) folder.file(a.name, b64, { base64: true });
+                });
+            }
+            zip.generateAsync({ type: 'blob' }).then(content => {
+                saveAs(content, `${project.title}_website.zip`);
+            });
+        }
+        function exportAllPagesZIP() {
+            const zip = new JSZip();
+            Object.keys(project.pages).forEach(key => {
+                const fname = key === 'home' ? 'index.html' : `${key}.html`;
+                zip.file(fname, generateCompleteHTML(key));
+            });
+            if (project.assets.length) {
+                const folder = zip.folder('assets');
+                project.assets.forEach(a => {
+                    const b64 = a.dataUrl.split(',')[1];
+                    if (b64) folder.file(a.name, b64, { base64: true });
+                });
+            }
+            zip.generateAsync({ type: 'blob' }).then(content => {
+                saveAs(content, `${project.title}_all_pages.zip`);
+            });
+        }
+
+        // ===================== INIT =====================
+        window.onload = function() {
+            renderComponentPalette();
+            renderPageSelector();
+            renderCanvas();
+            renderBlockTemplates();
+            renderBlocksWorkspace();
+            document.getElementById('project-title').addEventListener('input', e => { project.title = e.target.value; });
+
+            document.addEventListener('keydown', e => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+                if (e.ctrlKey || e.metaKey) {
+                    if (e.key === 'z') { e.preventDefault(); undo(); }
+                    if (e.key === 'y') { e.preventDefault(); redo(); }
+                    if (e.key === 'd') { e.preventDefault(); duplicateSelected(); }
+                }
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    if (selectedElementId) { e.preventDefault(); deleteSelectedElement(); }
+                }
+            });
+        };
+    </script>
+</body>
+</html>
