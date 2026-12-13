@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12TU</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#fff;font-family:sans-serif}
+.ic{width:16px;height:16px;flex-shrink:0;vertical-align:-2px}
+button .ic{margin-right:6px}
+header{position:sticky;top:0;background:rgba(11,11,13,.88);backdrop-filter:blur(12px);border-bottom:1px solid #222;padding:10px 24px;display:flex;gap:8px;z-index:10;flex-wrap:wrap;align-items:center}
+input{flex:1;min-width:180px;padding:11px 18px;border-radius:999px;border:1px solid #2a2a30;background:#1c1c20;color:#fff;font-size:15px;max-width:560px}
+input:focus{outline:none;border-color:#555;background:#222}
+button{padding:10px 18px;border-radius:999px;border:1px solid #2a2a30;background:#1c1c20;color:#ddd;font-weight:bold;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:hover{background:#2a2a30;color:#fff}button.small{background:#333;color:#fff;font-weight:normal;padding:6px 12px;border-color:#333}button.active{background:#fff;color:#000;border-color:#fff}
+#playerWrap{max-width:1120px;margin:0 auto;padding:20px 24px}video{width:100%;background:#000;border-radius:16px;aspect-ratio:16/9;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+#title{font-size:21px;font-weight:bold;margin:14px 0 6px;line-height:1.4}#meta{color:#aaa;font-size:14px}#meta a{color:#3ea6ff;cursor:pointer;text-decoration:none}
+#qualityRow{display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;color:#aaa;flex-wrap:wrap;background:#16161a;border:1px solid #222;border-radius:12px;padding:10px 12px}
+#results{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 18px;padding:20px 24px;max-width:1280px;margin:0 auto}
+.card{cursor:pointer;border-radius:12px;transition:transform .15s ease,background .15s ease;padding:6px;margin:-6px}.card:hover{transform:translateY(-3px);background:#17171b}
+.card img{width:100%;border-radius:12px;aspect-ratio:16/9;object-fit:cover;background:#222}
+.card b{display:block;margin:6px 0 2px;font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.card span{color:#aaa;font-size:12px}
+#status{padding:10px 24px;color:#ffcc00;font-size:13px;max-width:1280px;margin:0 auto;white-space:pre-wrap;word-break:break-all}
+#channel{max-width:1280px;margin:0 auto;padding:0 24px 24px;display:none}
+#channelBanner{width:100%;height:220px;object-fit:cover;border-radius:16px;background:#222;display:block}
+#channelHead{display:flex;gap:16px;align-items:center;margin:-48px 0 14px 16px;position:relative}
+#channelAvatar{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#333;border:5px solid #0b0b0d}
+#channelName{font-size:26px;font-weight:bold}#channelMeta{color:#aaa;font-size:13px;margin-top:4px}
+#channelDesc{white-space:pre-wrap;font-size:13px;color:#ddd;background:#1a1a1a;padding:12px;border-radius:10px;max-height:140px;overflow:auto}
+#channelTabs{display:flex;gap:8px;margin:14px 0}.hidden{display:none!important}
+#favView,#historyView{max-width:1280px;margin:0 auto;padding:0 24px 24px;display:none}
+.favBtn{background:#222!important;color:#ffcc00!important}.favBtn.on{background:#ffcc00!important;color:#000!important}
+#comments{max-width:1120px;margin:0 auto;padding:0 24px 40px}
+#comments h3{font-size:16px;margin:18px 0 8px}
+.cmt{display:flex;gap:10px;padding:14px 0;border-bottom:1px solid #222}
+.cmt img.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#333;flex-shrink:0;cursor:pointer}
+.cmt .cmtBody{flex:1;min-width:0}.cmt .cmtHead{font-size:13px;color:#aaa}.cmt .cmtHead b{color:#fff;font-size:13px;cursor:pointer}
+.cmt .cmtText{font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin:4px 0}.cmt .cmtText a{color:#3ea6ff}
+.cmt .cmtFoot{font-size:12px;color:#aaa;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.cmt .cmtFoot button{background:none!important;color:#aaa!important;padding:2px 6px;font-weight:normal;border:0}.cmt .cmtFoot button:hover{color:#fff!important}
+.replies{margin-top:8px;border-left:2px solid #333;padding-left:12px}
+#logo{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;letter-spacing:-.3px;cursor:pointer;white-space:nowrap;user-select:none}
+#logo .logoPlay{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;background:#f03;color:#fff;border-radius:9px}
+#logo .logoPlay svg{width:14px;height:14px}
+#mobileNav{display:none}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#333;border-radius:99px}::-webkit-scrollbar-track{background:transparent}
+@media (max-width:640px){
+body{padding-bottom:72px}#logo{display:none}
+header{padding:8px;gap:6px}header button{padding:8px 12px;font-size:13px}
+header input{order:3;flex-basis:100%;font-size:16px;max-width:none}
+header button:nth-of-type(1),header button:nth-of-type(2),header button:nth-of-type(3),header button:nth-of-type(5){display:none}
+#playerWrap{padding:8px}#title{font-size:16px}#qualityRow{overflow-x:auto;white-space:nowrap}
+#results{grid-template-columns:repeat(2,1fr);gap:10px;padding:10px}
+#channelBanner{height:110px}#channelHead{margin:-30px 0 10px 8px}#channelAvatar{width:72px;height:72px;border-width:4px}#channelName{font-size:18px}
+#comments{padding:0 8px 20px}.cmt img.avatar{width:32px;height:32px}
+#mobileNav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;background:#111;border-top:1px solid #333;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px}
+#mobileNav button{flex:1;background:none!important;color:#aaa!important;font-size:11px;font-weight:normal;padding:6px 2px;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2;border:0}
+#mobileNav button .ic{width:22px;height:22px;margin:0}
+#mobileNav button.active{color:#fff!important;background:#222!important}
+#mobileNav button:disabled{opacity:.35}
+}
+
+.quietBtn{background:none!important;color:#777!important;font-weight:normal!important;padding:4px 8px!important;font-size:12px!important;border:0!important;text-decoration:underline dotted}
+.quietBtn:hover{color:#bbb!important}
+#status{display:none;font-size:12px;color:#888;padding:6px 14px}
+
+@media (max-width:640px){
+  .pipBtn{display:none!important}
+}
+</style></head><body>
+<header>
+<div id="logo" onclick="showSearch()" title="トップへ"><span class="logoPlay"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>12TU</div>
+<button class="small" onclick="showSearch()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>検索に戻る</button>
+<button class="small" onclick="showFavorites()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg>お気に入り</button>
+<button class="small" onclick="showHistory()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>履歴</button>
+<input id="q" placeholder="検索 / YouTubeリンク / 動画ID" onkeydown="if(event.key==='Enter')search()" onpaste="setTimeout(search,50)">
+<button onclick="search()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>検索</button>
+<button class="small" onclick="pasteAndOpen()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>貼り付けから開く</button>
+</header>
+<div id="status"></div>
+<div id="nowPlayingBar" style="display:none;max-width:1120px;margin:8px auto;padding:10px 14px;background:#1a1a1a;border:1px solid #222;border-radius:12px;align-items:center;gap:10px">
+<span style="color:#f00;font-size:13px">再生中</span>
+<span id="nowPlayingTitle" style="flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+<button class="small" onclick="showPlayer()">動画に戻る</button>
+<button class="small pipBtn" onclick="togglePiP()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="13" width="9" height="6" rx="1" fill="currentColor" stroke="none"/></svg>小窓</button>
+<button class="small" onclick="togglePlayPause()" id="nowPlayingPlayBtn">一時停止</button>
+</div>
+<div id="playerWrap" style="display:none">
+<video id="video" controls playsinline preload="auto"></video><audio id="audio" preload="auto"></audio>
+<div id="qualityRow">画質:
+<button class="small qbtn" data-q="360" onclick="setQuality('360')">360p</button>
+<button class="small qbtn active" data-q="480" onclick="setQuality('480')">480p</button>
+<button class="small qbtn" data-q="720" onclick="setQuality('720')">720p</button>
+
+<button class="quietBtn" onclick="fixAudio()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>音が聞こえない場合</button>
+</div>
+<div id="title"></div><div id="meta"></div>
+<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+<button class="quietBtn" onclick="resync()">音がズレたらここ</button>
+<button class="small pipBtn" onclick="togglePiP()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="13" width="9" height="6" rx="1" fill="currentColor" stroke="none"/></svg>小窓 (PiP)</button>
+<button class="small favBtn" id="favBtn" onclick="toggleFav()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg>お気に入りに保存</button>
+<button class="small" onclick="copyLink()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>リンクをコピー</button>
+</div>
+<div id="comments">
+<h3>コメント <span id="commentCount" style="color:#aaa;font-weight:normal"></span></h3>
+<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+<button class="small active" id="sortTopBtn" onclick="setCommentSort('top')">人気順</button>
+<button class="small" id="sortNewBtn" onclick="setCommentSort('new')">新着順</button>
+<button class="small" onclick="loadComments(currentId,true)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>更新</button>
+</div>
+<div id="commentStatus" style="color:#ffcc00;font-size:13px"></div>
+<div id="commentList"></div>
+<button class="small" id="loadMoreCommentsBtn" style="display:none;margin-top:12px" onclick="loadComments(currentId,false)">もっと読み込む</button>
+</div>
+</div>
+<div id="channel">
+<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">
+<button class="small" onclick="showSearch()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>検索に戻る</button>
+<button class="small" id="channelBackToPlayer" style="display:none" onclick="showPlayer()"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>再生中の動画に戻る</button>
+<button class="small pipBtn" onclick="togglePiP()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="13" width="9" height="6" rx="1" fill="currentColor" stroke="none"/></svg>小窓で見る</button>
+</div>
+<img id="channelBanner"><div id="channelHead"><img id="channelAvatar"><div><div id="channelName"></div><div id="channelMeta"></div></div></div>
+<div id="channelDesc"></div>
+<div id="channelTabs"><button class="small active" id="tabLatest" onclick="showChannelTab('latest')">最新動画</button>
+<button class="small" id="tabPopular" onclick="showChannelTab('popular')">人気動画</button></div>
+<div id="channelVideos"></div></div>
+<div id="favView"><h2>お気に入り <span id="favCount" style="color:#aaa;font-size:13px"></span></h2>
+<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+<button class="small" onclick="exportFavs()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/><path d="M5 21h14"/></svg>書き出し</button><button class="small" onclick="importFavs()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/><path d="M5 21h14"/></svg>読み込み</button><button class="small" onclick="clearFavs()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>全部消す</button></div>
+<div id="favList"></div></div>
+<div id="historyView"><h2>履歴 <span id="historyCount" style="color:#aaa;font-size:13px"></span></h2>
+<p style="color:#aaa;font-size:13px">リンクと再生位置だけ保存。動画本体は保存しない。</p>
+<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+<button class="small" onclick="exportHistory()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/><path d="M5 21h14"/></svg>書き出し</button><button class="small" onclick="clearHistory()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>全部消す</button></div>
+<div id="historyList"></div></div>
+<div id="results"></div>
+<nav id="mobileNav">
+<button id="navSearch" onclick="goMobile('search')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>検索</button>
+<button id="navPlayer" onclick="goMobile('player')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2"/></svg>再生中</button>
+<button id="navFav" onclick="goMobile('fav')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg>お気に入り</button>
+<button id="navHistory" onclick="goMobile('history')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>履歴</button>
+</nav>
+<script>
+const IC={search:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,star:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg>`,starFill:`<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg>`,link:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>`,play:`<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>`,thumb:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3z"/><path d="M7 10V6a3 3 0 0 1 3-3l1 4 4 3a2 2 0 0 1 1 2l-1 7a2 2 0 0 1-2 2H7"/></svg>`,pin:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v13"/><path d="m9 16 3 5 3-5"/><path d="M8 3h8"/></svg>`,reply:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H5a2 2 0 0 1-2-2V5"/><path d="m10 13-5-5-5 5"/></svg>`};
+const $=id=>document.getElementById(id);
+function status(t){
+  let s=String(t||"").replace(/https?:\/\/\S+/g,"").replace(/\(.*件.*\)/g,"").replace(/\s+/g," ").trim();
+  const el=$("status"); if(!el) return;
+  el.textContent=s; el.style.display=s?"block":"none";
+}
+const video=$("video"),audio=$("audio");
+let instances=[],currentInstance="",syncTimer=null,currentVideo=null,currentId="",currentQuality="480",currentChannelId="",channelData=null;
+const QUALITY_MAP={"360":{itag:"134"},"480":{itag:"135"},"720":{itag:"136"}};
+let instancesPromise=null;
+async function loadInstances(){
+if(instances.length)return instances;
+if(instancesPromise)return instancesPromise;
+instancesPromise=(async()=>{
+try{const r=await fetch("https://api.invidious.io/instances.json?sort_by=type,users");const d=await r.json();
+instances=d.filter(([_,i])=>i.api===true&&i.cors===true&&i.monitor&&!i.monitor.down).sort((a,b)=>(b[1].monitor?.uptime??0)-(a[1].monitor?.uptime??0)).map(([x])=>"https://"+x);}catch{}
+if(!instances.length)instances=["https://inv.nadeko.net","https://invidious.nerdvpn.de","https://yt.chocolatemoo53.com"];
+currentInstance=instances[0];return instances;})();
+return instancesPromise;}
+loadInstances();
+async function fetchFromInstances(path){
+if(!instances.length)await loadInstances();
+const order=[currentInstance,...instances.filter(x=>x!==currentInstance)];let last=null;
+for(const base of [...new Set(order)]){if(!base)continue;try{const r=await fetch(base+path);if(r.ok){currentInstance=base;return r;}if(r.status===429||r.status>=500){last=new Error(base+" -> "+r.status);continue;}return r;}catch(e){last=e;continue;}}
+throw last||new Error("all instances failed");}
+function normalizeVideoList(raw,where){
+if(Array.isArray(raw))return raw;
+if(raw&&Array.isArray(raw.videos))return raw.videos;
+if(raw&&Array.isArray(raw.items))return raw.items;
+if(raw&&Array.isArray(raw.results))return raw.results;
+if(raw&&typeof raw==="object"&&raw.error)throw new Error((where||"チャンネル")+"の取得エラー: "+raw.error);
+return [];}
+function showSearch(){$("historyView").style.display="none";$("channel").style.display="none";$("favView").style.display="none";$("results").classList.remove("hidden");$("playerWrap").style.display="none";updateNowPlayingBar();}
+function showPlayer(){if(!currentId)return;exitPiP();$("channel").style.display="none";$("favView").style.display="none";$("historyView").style.display="none";$("results").classList.add("hidden");$("playerWrap").style.display="block";updateNowPlayingBar();}
+function showChannel(){$("historyView").style.display="none";$("favView").style.display="none";$("channel").style.display="block";$("results").classList.add("hidden");$("playerWrap").style.display="none";updateNowPlayingBar();}
+function showFavorites(){$("historyView").style.display="none";$("channel").style.display="none";$("favView").style.display="block";$("results").classList.add("hidden");$("playerWrap").style.display="none";updateNowPlayingBar();renderFavs();}
+function showHistory(){$("channel").style.display="none";$("favView").style.display="none";$("historyView").style.display="block";$("results").classList.add("hidden");$("playerWrap").style.display="none";updateNowPlayingBar();renderHistory();}
+function updateNowPlayingBar(){const bar=$("nowPlayingBar");const pv=$("playerWrap").style.display==="block";
+if(currentId&&currentVideo&&!pv){bar.style.display="flex";$("nowPlayingTitle").textContent=currentVideo.title||"";$("nowPlayingPlayBtn").textContent=video.paused?"再生":"一時停止";$("channelBackToPlayer").style.display="inline-flex";}
+else{bar.style.display="none";$("channelBackToPlayer").style.display="none";}}
+function togglePlayPause(){if(video.paused){video.play().catch(()=>{});audio.play().catch(()=>{});}else{video.pause();audio.pause();}updateNowPlayingBar();}
+async function togglePiP(){if(window.innerWidth<=640)return;try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await video.requestPictureInPicture();}catch(e){status("小窓にできなかった");}}
+async function exitPiP(){try{if(document.pictureInPictureElement)await document.exitPictureInPicture();}catch{}}
+document.addEventListener("pictureinpicturechange",updateNowPlayingBar);
+function parsePasted(text){const s=(text||"").trim();if(!s)return null;
+const toSec=raw=>{if(!raw)return 0;const str=decodeURIComponent(String(raw)).trim();if(/^[0-9]+$/.test(str))return parseInt(str,10);const m=str.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);if(!m||(!m[1]&&!m[2]&&!m[3]))return 0;return (parseInt(m[1]||0)*3600)+(parseInt(m[2]||0)*60)+(parseInt(m[3]||0));};
+let startAt=0;
+try{const u=new URL(s.startsWith("http")?s:"https://"+s);const host=u.hostname.replace(/^www\./,"");const isYt=host.endsWith("youtube.com")||host==="youtu.be"||host==="music.youtube.com"||host.endsWith("youtube-nocookie.com");
+const vParam=u.searchParams.get("v");if(vParam&&vParam.length===11){startAt=toSec(u.searchParams.get("t")||u.searchParams.get("start"))||toSec((u.hash.match(/t=([^&]+)/)||[])[1]);return{type:"video",id:vParam,startAt};}
+const m=u.pathname.match(/\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})/)||u.pathname.match(/^\/([A-Za-z0-9_-]{11})$/);
+if(m&&(isYt||u.pathname.includes("/watch"))){startAt=toSec(u.searchParams.get("t")||u.searchParams.get("start"));return{type:"video",id:m[1],startAt};}
+const ch=u.pathname.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/);if(ch)return{type:"channel",id:ch[1]};
+if(isYt){const h=u.pathname.match(/^\/@([^/?#]+)/);if(h)return{type:"channelHandle",id:h[1]};}}catch{}
+if(/^[A-Za-z0-9_-]{11}$/.test(s))return{type:"video",id:s,startAt:0};
+const vm=s.match(/[?&]v=([A-Za-z0-9_-]{11})/);if(vm)return{type:"video",id:vm[1],startAt:0};
+const ym=s.match(/youtu\.be\/([A-Za-z0-9_-]{11})/)||s.match(/youtube\.com\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})/);if(ym)return{type:"video",id:ym[1],startAt:0};
+return null;}
+async function pasteAndOpen(){try{const text=await navigator.clipboard.readText();if(!text?.trim()){status("クリップボードが空だった");return;}$("q").value=text.trim();search();}catch{status("クリップボードが読めなかった。直接貼り付けてEnterしてね");$("q").focus();}}
+window.addEventListener("DOMContentLoaded",async()=>{
+const params=new URLSearchParams(location.search);
+const v=params.get("v");
+if(v&&/^[A-Za-z0-9_-]{11}$/.test(v)){
+status("共有リンクから開いてる… インスタンス一覧を待ってから取得する");
+await loadInstances();
+const tt=params.get("t");
+play(v,null,tt?parseInt(tt,10)||0:0);
+}});
+async function search(){const q=$("q").value.trim();if(!q)return;const parsed=parsePasted(q);
+if(parsed){if(parsed.type==="video"){play(parsed.id,null,parsed.startAt||0);return;}if(parsed.type==="channel"){openChannel(parsed.id);return;}
+if(parsed.type==="channelHandle"){status("@"+parsed.id+" のチャンネルを探してる…");try{const r=await fetchFromInstances(`/api/v1/search?q=${encodeURIComponent("@"+parsed.id)}&type=channel`);const list=await r.json();if(list[0]?.authorId){openChannel(list[0].authorId);return;}}catch{}status("チャンネルが見つからなかった");return;}}
+showSearch();status("検索中…");
+try{const r=await fetchFromInstances(`/api/v1/search?q=${encodeURIComponent(q)}&type=video`);const list=await r.json();status(list.length?"":"見つからなかった");
+$("results").innerHTML=list.map(v=>`<div class="card" onclick="play('${v.videoId}')"><img src="${v.videoThumbnails?.find(t=>t.quality==='medium')?.url||v.videoThumbnails?.[0]?.url||''}" loading="lazy"><b>${escapeHtml(v.title)}</b><span>${escapeHtml(v.author)} ・ ${formatViews(v.viewCount)}回視聴</span></div>`).join("");}
+catch(e){status("検索できなかった。もう一度試してね");}}
+async function play(id,quality,startAt){
+if(startAt==null){const h=loadHistory().find(x=>x.videoId===id);if(h&&h.position>10&&h.duration&&h.position<h.duration-10)startAt=h.position;else startAt=0;}
+if(quality)currentQuality=quality;currentId=id;status("動画情報を取得中…");
+exitPiP();$("channel").style.display="none";$("favView").style.display="none";$("historyView").style.display="none";$("results").classList.add("hidden");$("playerWrap").style.display="block";updateNowPlayingBar();
+stopSync();video.pause();audio.pause();video.removeAttribute("src");audio.removeAttribute("src");video.load();audio.load();updateQualityButtons();
+try{let v=null,lastErr=null;
+await loadInstances();
+const bases=[currentInstance,...instances.filter(x=>x!==currentInstance)];
+for(const base of [...new Set(bases)]){if(!base)continue;try{const r=await fetch(base+`/api/v1/videos/${encodeURIComponent(id)}?local=true`);if(!r.ok){lastErr=new Error(base+" -> "+r.status);continue;}const j=await r.json();if(j&&j.error){lastErr=new Error(base+" -> "+j.error);continue;}if(!j.adaptiveFormats?.length&&!j.formatStreams?.length){lastErr=new Error(base+" -> 形式が空");continue;}currentInstance=base;v=j;break;}catch(e){lastErr=e;continue;}}
+if(!v)throw lastErr||new Error("全インスタンスで動画が取れなかった");
+currentVideo=v;status("読み込み中…");
+$("title").textContent=v.title||"";$("meta").innerHTML=`<a onclick="openChannel('${v.authorId}')">${escapeHtml(v.author||"")}</a> ・ ${formatViews(v.viewCount)}回視聴`;
+updateFavBtn();addHistory(v);await applyQuality(currentQuality,true);
+try{const url=new URL(location.href);url.searchParams.set("v",id);if(startAt)url.searchParams.set("t",Math.floor(startAt));else url.searchParams.delete("t");history.replaceState(null,"",url.toString());}catch{}
+if(startAt){status(`続きから再生: ${formatTime(startAt)}〜`);video.currentTime=startAt;audio.currentTime=startAt;video.play().catch(()=>{});audio.play().catch(()=>{});}
+else status("");
+loadComments(id,true);}catch(e){status("再生できなかった。もう一度試してね");}}
+async function setQuality(q){if(!currentVideo||!currentId){currentQuality=q;updateQualityButtons();return;}const t=video.currentTime||0;const wasPaused=video.paused;currentQuality=q;updateQualityButtons();await applyQuality(q,false);video.currentTime=t;audio.currentTime=t;if(wasPaused){video.pause();audio.pause();}else{video.play().catch(()=>{});audio.play().catch(()=>{});}}
+function updateQualityButtons(){document.querySelectorAll(".qbtn").forEach(b=>b.classList.toggle("active",b.dataset.q===currentQuality));}
+async function applyQuality(q,isFirstPlay){const v=currentVideo;const wantItag=QUALITY_MAP[q]?.itag||"135";
+const videos=(v.adaptiveFormats||[]).filter(f=>f.type?.includes("video/"));const audios=(v.adaptiveFormats||[]).filter(f=>f.type?.includes("audio/"));const wantH=parseInt(q,10);
+const byRes=videos.filter(f=>f.resolution===q+"p");
+const vid=(v.adaptiveFormats||[]).find(f=>String(f.itag)===wantItag)||byRes.find(f=>f.type?.includes("video/mp4"))||byRes[0]||videos.filter(f=>f.type?.includes("video/mp4")).sort((a,b)=>Math.abs((parseInt(a.resolution)||0)-wantH)-Math.abs((parseInt(b.resolution)||0)-wantH))[0]||videos[0];
+const aud=(v.adaptiveFormats||[]).find(f=>String(f.itag)==="140")||audios.filter(f=>f.type?.includes("audio/mp4")).sort((a,b)=>(b.bitrate||0)-(a.bitrate||0))[0]||audios.sort((a,b)=>(b.bitrate||0)-(a.bitrate||0))[0];
+if(!vid||!aud){const f=(v.formatStreams||[]).find(x=>String(x.itag)==="18")||(v.formatStreams||[])[0];if(!f)throw new Error("再生できる形式がない");video.src=f.url;video.muted=false;audio.pause();audio.removeAttribute("src");if(isFirstPlay)video.play().catch(()=>{});return;}
+video.src=vid.url;
+audio.src=aud.url;audio.volume=video.volume||1;audio.muted=video.muted;
+video.muted=false;audio.muted=false;video.onvolumechange=()=>{audio.volume=video.volume;audio.muted=video.muted;updateAudioStatus();};
+await Promise.all([new Promise(res=>{video.oncanplay=()=>res();setTimeout(res,2000);}),new Promise(res=>{audio.oncanplay=()=>res();setTimeout(res,2000);})]);
+resync();if(isFirstPlay){try{await video.play();await audio.play();}catch{}}startSync();}
+async function openChannel(channelId){if(!channelId)return;currentChannelId=channelId;showChannel();status("チャンネルを取得中…");
+try{const [rInfo,rVideos]=await Promise.all([fetchFromInstances(`/api/v1/channels/${encodeURIComponent(channelId)}`),fetchFromInstances(`/api/v1/channels/${encodeURIComponent(channelId)}/videos?sort_by=newest`)]);const info=await rInfo.json();if(info&&info.error)throw new Error("チャンネル取得エラー: "+info.error);const videosRaw=await rVideos.json();const videos=normalizeVideoList(videosRaw,"チャンネル動画");channelData={info,videos,popular:null};
+const banner=(info.authorBanners||[]).find(b=>b.width>=1280)?.url||(info.authorBanners||[]).slice(-1)[0]?.url||"";const avatar=(info.authorThumbnails||[]).slice(-1)[0]?.url||"";
+$("channelBanner").src=banner;$("channelBanner").style.display=banner?"block":"none";$("channelAvatar").src=avatar;$("channelName").textContent=info.author||"";$("channelMeta").textContent=`${formatSubs(info.subCount)}人の登録者 ・ 動画 ${info.totalVideos||videos.length||""}本`;$("channelDesc").textContent=info.description||"(説明なし)";renderChannelVideos(videos);showChannelTab("latest");status("");}catch(e){status("チャンネルが取得できなかった");}}
+function renderChannelVideos(videos){try{videos=normalizeVideoList(videos,"チャンネル動画");}catch(e){$("channelVideos").textContent=e.message;status(e.message);return;}$("channelVideos").innerHTML=`<div id="results" style="padding:14px 0;max-width:none">${videos.map(v=>`<div class="card" onclick="play('${v.videoId}')"><img src="${v.videoThumbnails?.find(t=>t.quality==='medium')?.url||v.videoThumbnails?.[0]?.url||''}" loading="lazy"><b>${escapeHtml(v.title)}</b><span>${formatViews(v.viewCount)}回視聴 ・ ${formatDate(v.published)}</span></div>`).join("")||"動画がなかった"}</div>`;}
+async function showChannelTab(tab){$("tabLatest").classList.toggle("active",tab==="latest");$("tabPopular").classList.toggle("active",tab==="popular");if(tab==="latest"){if(channelData?.videos)renderChannelVideos(channelData.videos);return;}if(channelData?.popular){renderChannelVideos(channelData.popular);return;}status("人気動画を取得中…");try{const r=await fetchFromInstances(`/api/v1/channels/${encodeURIComponent(currentChannelId)}/videos?sort_by=popular`);const listRaw=await r.json();const list=normalizeVideoList(listRaw,"人気動画");channelData.popular=list;renderChannelVideos(list);status("");}catch(e){status("人気動画が取得できなかった");}}
+const FAV_KEY="mini-invidious-favs-v1";
+function loadFavs(){try{return JSON.parse(localStorage.getItem(FAV_KEY)||"[]");}catch{return[];}}
+function saveFavs(l){localStorage.setItem(FAV_KEY,JSON.stringify(l));}
+function isFav(id){return loadFavs().some(f=>f.videoId===id);}
+function updateFavBtn(){const b=$("favBtn");if(!b||!currentId)return;const on=isFav(currentId);b.innerHTML=(on?IC.starFill:IC.star)+(on?"お気に入り済み (押すと外す)":"お気に入りに保存");b.classList.toggle("on",on);}
+function toggleFav(){if(!currentId||!currentVideo)return;let list=loadFavs();if(isFav(currentId)){list=list.filter(f=>f.videoId!==currentId);status("お気に入りから外した");}else{const thumb=(currentVideo.videoThumbnails||[]).find(t=>t.quality==="medium")?.url||(currentVideo.videoThumbnails||[])[0]?.url||"";list.unshift({videoId:currentId,title:currentVideo.title||"",author:currentVideo.author||"",authorId:currentVideo.authorId||"",thumb,savedAt:Date.now(),url:"https://www.youtube.com/watch?v="+currentId});status("お気に入りに保存した");}saveFavs(list);updateFavBtn();renderFavs();}
+function renderFavs(){const list=loadFavs();$("favCount").textContent=`(${list.length}件)`;$("favList").innerHTML=list.length?`<div id="results" style="padding:0;max-width:none">${list.map(v=>`<div class="card"><div onclick="play('${v.videoId}')"><img src="${v.thumb}" loading="lazy"><b>${escapeHtml(v.title)}</b><span>${escapeHtml(v.author)}</span></div><div style="display:flex;gap:6px;margin-top:6px"><button class="small" onclick="copyText('${v.url}')">${IC.link}コピー</button><button class="small" onclick="removeFav('${v.videoId}')">外す</button></div></div>`).join("")}</div>`:"まだないよ。動画を開いて「お気に入りに保存」を押してね";}
+function removeFav(id){saveFavs(loadFavs().filter(f=>f.videoId!==id));updateFavBtn();renderFavs();}
+function clearFavs(){if(!confirm("お気に入りを全部消す？"))return;saveFavs([]);updateFavBtn();renderFavs();}
+function exportFavs(){const blob=new Blob([JSON.stringify(loadFavs(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="favorites.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+function importFavs(){const inp=document.createElement("input");inp.type="file";inp.accept=".json,application/json";inp.onchange=async()=>{try{const list=JSON.parse(await inp.files[0].text());if(!Array.isArray(list))throw new Error("配列じゃない");saveFavs(list);renderFavs();status("読み込んだ: "+list.length+"件");}catch(e){status("読み込み失敗: "+e.message);}};inp.click();}
+async function copyText(text){try{await navigator.clipboard.writeText(text);status("コピーした");}catch{prompt("コピーしてね",text);}}
+function copyLink(){if(!currentId)return;copyText("https://www.youtube.com/watch?v="+currentId);}
+const HISTORY_KEY="mini-invidious-history-v1";
+function loadHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");}catch{return[];}}
+function saveHistory(l){localStorage.setItem(HISTORY_KEY,JSON.stringify(l.slice(0,100)));}
+function addHistory(v){if(!v||!currentId)return;const thumb=(v.videoThumbnails||[]).find(x=>x.quality==="medium")?.url||(v.videoThumbnails||[])[0]?.url||"";let list=loadHistory().filter(x=>x.videoId!==currentId);list.unshift({videoId:currentId,title:v.title||"",author:v.author||"",authorId:v.authorId||"",thumb,url:"https://www.youtube.com/watch?v="+currentId,position:0,duration:v.lengthSeconds||0,watchedAt:Date.now()});saveHistory(list);}
+let _lastPosSave=0;
+function savePosition(){if(!currentId||!video.duration)return;const now=Date.now();if(now-_lastPosSave<5000)return;_lastPosSave=now;const list=loadHistory();const it=list.find(x=>x.videoId===currentId);if(it){it.position=Math.floor(video.currentTime);it.duration=Math.floor(video.duration);it.watchedAt=now;saveHistory(list);}}
+function renderHistory(){const list=loadHistory();$("historyCount").textContent=`(${list.length}件)`;$("historyList").innerHTML=list.length?`<div id="results" style="padding:0;max-width:none">${list.map(v=>{const pct=v.duration?Math.min(100,Math.round(v.position/v.duration*100)):0;const done=pct>=95;return `<div class="card"><div onclick="play('${v.videoId}',null,${v.position||0})"><div style="position:relative"><img src="${v.thumb}" loading="lazy"><div style="position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)"><div style="width:${pct}%;height:100%;background:${done?"#0f0":"#f00"}"></div></div></div><b>${escapeHtml(v.title)}</b><span>${escapeHtml(v.author)} ・ ${done?"視聴済み":formatTime(v.position)+" / "+formatTime(v.duration)} ・ ${formatDate(Math.floor(v.watchedAt/1000))}</span></div><div style="display:flex;gap:6px;margin-top:6px"><button class="small" onclick="play('${v.videoId}',null,0)">${IC.play}最初から</button><button class="small" onclick="copyText('${v.url}')">${IC.link}コピー</button><button class="small" onclick="removeHistory('${v.videoId}')">削除</button></div></div>`;}).join("")}</div>`:"まだ履歴がないよ。動画を開くとここに残るよ";}
+function removeHistory(id){saveHistory(loadHistory().filter(x=>x.videoId!==id));renderHistory();}
+function clearHistory(){if(!confirm("履歴を全部消す？"))return;saveHistory([]);renderHistory();}
+function exportHistory(){const blob=new Blob([JSON.stringify(loadHistory(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="history.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+function formatTime(sec){sec=Math.floor(sec||0);if(!sec)return"0:00";const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${m}:${String(s).padStart(2,"0")}`;}
+let commentSort="top",commentContinuation=null,commentLoading=false,commentVideoId="";
+function normalizeCommentList(raw){
+if(Array.isArray(raw))return{comments:raw,continuation:null,commentCount:raw.length};
+if(raw&&Array.isArray(raw.comments))return{comments:raw.comments,continuation:raw.continuation||null,commentCount:raw.commentCount??raw.comments.length};
+if(raw&&raw.error)throw new Error("コメント取得エラー: "+raw.error);
+return{comments:[],continuation:null,commentCount:0};}
+function setCommentSort(sort){if(commentSort===sort&&commentVideoId===currentId)return;commentSort=sort;$("sortTopBtn").classList.toggle("active",sort==="top");$("sortNewBtn").classList.toggle("active",sort==="new");loadComments(currentId,true);}
+async function loadComments(videoId,reset){if(!videoId||commentLoading)return;commentLoading=true;
+if(reset){commentVideoId=videoId;commentContinuation=null;$("commentList").innerHTML="";$("commentCount").textContent="";$("loadMoreCommentsBtn").style.display="none";}
+$("commentStatus").textContent="コメントを取得中…";
+try{let path=`/api/v1/comments/${encodeURIComponent(videoId)}?sort_by=${commentSort}`;if(!reset&&commentContinuation)path+=`&continuation=${encodeURIComponent(commentContinuation)}`;
+const r=await fetchFromInstances(path);const raw=await r.json();const data=normalizeCommentList(raw);commentContinuation=data.continuation||null;
+if(reset&&data.commentCount)$("commentCount").textContent=`(${formatViews(data.commentCount)}件)`;
+if(!data.comments.length&&reset){$("commentList").innerHTML='<div style="color:#aaa;font-size:13px;padding:12px 0">コメントが無いか、取得できなかった</div>';}
+else{$("commentList").insertAdjacentHTML("beforeend",data.comments.map(renderComment).join(""));} 
+$("loadMoreCommentsBtn").style.display=commentContinuation?"inline-block":"none";$("commentStatus").textContent="";}
+catch(e){$("commentStatus").textContent="コメントが取得できなかった";}finally{commentLoading=false;}}
+function renderComment(c,idx){const avatar=(c.authorThumbnails||[]).find(x=>x.quality==="medium")?.url||(c.authorThumbnails||[])[0]?.url||"";const key="c"+idx+"_"+(c.authorId||"").replace(/[^A-Za-z0-9]/g,"")+"_"+Math.floor(Math.random()*1e6);const replyCount=c.replies?.replyCount||0;const replyBtn=replyCount?`<button onclick="toggleReplies(this,'${c.replies?.continuation||""}')">${IC.reply}返信 ${replyCount}件を見る</button>`:"";
+return `<div class="cmt"><img class="avatar" src="${avatar}" loading="lazy" onclick="openChannel('${c.authorId||""}')"><div class="cmtBody"><div class="cmtHead"><b onclick="openChannel('${c.authorId||""}')">${escapeHtml(c.author||"")}</b>${c.isPinned?" ・ "+IC.pin+"ピン留め":""}${c.isEdited?" ・ (編集済み)":""} ・ ${escapeHtml(formatCommentTime(c.published))}</div><div class="cmtText">${c.contentHtml||escapeHtml(c.content||"")}</div><div class="cmtFoot"><span>${IC.thumb} ${formatViews(c.likeCount)}</span>${replyBtn}</div><div class="replies" id="replies-${key}" style="display:none"></div></div></div>`;}
+async function toggleReplies(btn,continuation){const box=btn.closest(".cmtBody").querySelector(".replies");if(box.style.display!=="none"){box.style.display="none";btn.textContent=btn.textContent.replace("閉じる","見る");return;}box.style.display="block";if(box.dataset.loaded){btn.textContent=btn.textContent.replace("見る","閉じる");return;}box.innerHTML='<div style="color:#aaa;font-size:12px">返信を取得中…</div>';try{if(!continuation)throw new Error("返信の続きが無い");const r=await fetchFromInstances(`/api/v1/comments/${encodeURIComponent(currentId)}?continuation=${encodeURIComponent(continuation)}`);const data=normalizeCommentList(await r.json());box.dataset.loaded="1";box.innerHTML=data.comments.map(renderComment).join("")||'<div style="color:#aaa;font-size:12px">返信が無かった</div>';btn.textContent=btn.textContent.replace("見る","閉じる");}catch(e){box.innerHTML=`<div style="color:#ffcc00;font-size:12px">${escapeHtml(e.message)}</div>`;}}
+function formatCommentTime(published){if(!published)return"";if(typeof published==="number")return formatDate(published);return String(published);}
+function updateAudioStatus(){ /* 技術表示は出さない */ }
+async function fixAudio(){if(!currentId){status("まず動画を開いてね");return;}video.muted=false;audio.muted=false;video.volume=1;audio.volume=1;audio.currentTime=video.currentTime||0;status("音を確認中…");try{await audio.play();}catch(e){status("音が再生できなかった。動画を一度タップしてから、もう一度押してね");return;}resync();if(video.paused)video.play().catch(()=>{});updateAudioStatus();status("");}
+video.addEventListener("error",()=>{if(video.error)status("映像が取得できなかった");});
+audio.addEventListener("error",()=>{if(audio.error){status("音が取得できなかった");updateAudioStatus();}});
+function resync(){if(!isNaN(video.currentTime)){audio.currentTime=video.currentTime;}if(video.paused)audio.pause();else audio.play().catch(()=>{});}
+function startSync(){stopSync();if(window._posTimer)clearInterval(window._posTimer);window._posTimer=setInterval(savePosition,5000);video.addEventListener("timeupdate",savePosition);video.addEventListener("pause",savePosition);window.addEventListener("beforeunload",savePosition);
+syncTimer=setInterval(()=>{updateAudioStatus();if(video.paused||video.ended)return;const diff=video.currentTime-audio.currentTime;if(Math.abs(diff)>0.3)audio.currentTime=video.currentTime;if(audio.paused&&!video.paused){audio.muted=false;audio.volume=video.volume||1;audio.play().catch(()=>{});}if(video.paused&&!audio.paused)audio.pause();},500);
+video.onseeked=resync;video.onseeking=()=>audio.pause();video.onplay=()=>{resync();audio.play().catch(()=>{});updateNowPlayingBar();};video.onpause=()=>{audio.pause();updateNowPlayingBar();};video.onended=()=>{audio.pause();stopSync();};video.onplaying=()=>{if(audio.paused){resync();audio.play().catch(()=>{});}};}
+function stopSync(){if(syncTimer){clearInterval(syncTimer);syncTimer=null;}}
+function goMobile(where){
+if(where==="search")showSearch();
+if(where==="player"){if(currentId)showPlayer();else status("再生中の動画が無いよ");}
+if(where==="fav")showFavorites();
+if(where==="history")showHistory();
+updateMobileNav(where);}
+function updateMobileNav(active){
+const map={search:"navSearch",player:"navPlayer",fav:"navFav",history:"navHistory"};
+for(const [k,id] of Object.entries(map)){const b=document.getElementById(id);if(!b)continue;b.classList.toggle("active",k===active);}
+const pb=document.getElementById("navPlayer");if(pb)pb.disabled=!currentId;}
+const _origShowSearch=showSearch,_origShowPlayer=showPlayer,_origShowFavorites=showFavorites,_origShowHistory=showHistory;
+showSearch=function(){_origShowSearch();updateMobileNav("search");};
+showPlayer=function(){_origShowPlayer();updateMobileNav("player");};
+showFavorites=function(){_origShowFavorites();updateMobileNav("fav");};
+showHistory=function(){_origShowHistory();updateMobileNav("history");};
+function formatViews(n){if(!n)return"0";if(n>=10000)return(n/10000).toFixed(1)+"万";if(n>=1000)return(n/1000).toFixed(1)+"k";return String(n);}
+function formatSubs(n){if(!n)return"0";if(n>=10000)return(n/10000).toFixed(1)+"万";if(n>=1000)return(n/1000).toFixed(1)+"k";return String(n);}
+function formatDate(ts){if(!ts)return"";const d=new Date(ts*1000);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+</script></body></html>
