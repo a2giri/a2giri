@@ -44,28 +44,53 @@
             --range-track: #e2e8f0;
         }
         html.dark {
-            --bg-base: #0b1220;
-            --bg-elevated: rgba(15, 23, 42, 0.82);
-            --bg-panel: rgba(15, 23, 42, 0.92);
-            --bg-muted: rgba(30, 41, 59, 0.85);
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --border: rgba(148, 163, 184, 0.12);
-            --border-strong: rgba(var(--theme-accent-rgb), 0.22);
-            --grid-white: #111827;
-            --grid-black: #0c1322;
-            --grid-line: #1e293b;
-            --grid-bar: #334155;
-            --piano-white: #1e293b;
-            --piano-black: #020617;
-            --piano-black-text: #94a3b8;
-            --piano-white-text: #e2e8f0;
-            --shadow-soft: 0 16px 40px -12px rgba(0, 0, 0, 0.45), 0 4px 16px -4px rgba(0, 0, 0, 0.3);
-            --scrollbar: #334155;
-            --range-track: #1e293b;
+            /* pure near-black charcoal (not navy) */
+            --bg-base: #121214;
+            --bg-elevated: rgba(28, 28, 30, 0.92);
+            --bg-panel: rgba(28, 28, 30, 0.96);
+            --bg-muted: rgba(38, 38, 42, 0.9);
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --border: rgba(255, 255, 255, 0.1);
+            --border-strong: rgba(var(--theme-accent-rgb), 0.28);
+            --grid-white: #18181b;
+            --grid-black: #141416;
+            --grid-line: #27272a;
+            --grid-bar: #3f3f46;
+            --piano-white: #27272a;
+            --piano-black: #0a0a0b;
+            --piano-black-text: #a1a1aa;
+            --piano-white-text: #e4e4e7;
+            --shadow-soft: 0 16px 40px -12px rgba(0, 0, 0, 0.55), 0 4px 16px -4px rgba(0, 0, 0, 0.4);
+            --scrollbar: #3f3f46;
+            --range-track: #27272a;
             --theme-accent-soft: rgba(var(--theme-accent-rgb), 0.18);
             --theme-accent-mid: rgba(var(--theme-accent-rgb), 0.4);
+            --dock-bg: #161618;
+            --dock-border: rgba(255, 255, 255, 0.08);
+            --dock-text: rgba(255, 255, 255, 0.78);
+            --dock-text-strong: #ffffff;
+            --dock-text-muted: rgba(255, 255, 255, 0.45);
+            --dock-hover: rgba(255, 255, 255, 0.1);
+            --dock-chip-bg: rgba(255, 255, 255, 0.06);
+            --dock-chip-border: rgba(255, 255, 255, 0.08);
+            --dock-input-bg: rgba(255, 255, 255, 0.08);
+            --dock-input-border: rgba(255, 255, 255, 0.12);
+            --dock-sep: rgba(255, 255, 255, 0.12);
+        }
+        :root {
+            --dock-bg: #f4f4f5;
+            --dock-border: rgba(15, 23, 42, 0.1);
+            --dock-text: rgba(24, 24, 27, 0.72);
+            --dock-text-strong: #18181b;
+            --dock-text-muted: rgba(24, 24, 27, 0.45);
+            --dock-hover: rgba(24, 24, 27, 0.08);
+            --dock-chip-bg: rgba(24, 24, 27, 0.05);
+            --dock-chip-border: rgba(24, 24, 27, 0.08);
+            --dock-input-bg: #ffffff;
+            --dock-input-border: rgba(24, 24, 27, 0.12);
+            --dock-sep: rgba(24, 24, 27, 0.12);
         }
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -137,7 +162,7 @@
         }
         .btn-icon-play:hover { filter: brightness(1.08); }
         .btn-icon-play:active { transform: scale(0.94); }
-        #btn-theme-toggle { width: 34px; height: 34px; }
+        /* theme toggle lives in bottom toolbar */
         /* Studio preparing overlay */
         #studio-loading {
             position: fixed; inset: 0; z-index: 100;
@@ -288,17 +313,12 @@
         .theme-switch input:checked + .slider::before {
             transform: translateX(16px);
         }
-        /* Header */
+        /* Header (slim) */
         header.glass {
             border-bottom: 1px solid var(--border);
             box-shadow: var(--shadow-soft);
         }
-        #btn-play.btn-icon-play {
-            background: linear-gradient(135deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 70%, #0ea5e9)) !important;
-            color: var(--theme-on-accent) !important;
-            border: none !important;
-            box-shadow: 0 4px 14px -4px rgba(var(--theme-accent-rgb), 0.45) !important;
-        }
+        /* play button styled via .tb-btn-play */
         .brand-chip {
             background: linear-gradient(135deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 75%, white)) !important;
             box-shadow: 0 4px 14px -3px rgba(var(--theme-accent-rgb), 0.4) !important;
@@ -317,18 +337,320 @@
         /* Mode toggle button */
         html.dark #icon-sun { display: none; }
         html:not(.dark) #icon-moon { display: none; }
-        /* Note modal */
-        #note-modal {
-            background: var(--bg-panel);
-            border-color: var(--border);
-            color: var(--text-primary);
-        }
         /* Backing track compact */
         .track-panel {
             border: 1px solid var(--border);
             border-radius: 1rem;
             padding: 0.85rem;
             background: var(--bg-muted);
+        }
+
+        /* ===== Bottom toolbar (full-width dock, theme-aware) ===== */
+        #bottom-toolbar-wrap {
+            position: relative;
+            z-index: 35;
+            display: block;
+            flex-shrink: 0;
+            padding: 0;
+            background: var(--dock-bg);
+            border-top: 1px solid var(--dock-border);
+            box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, 0.12);
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+        html.dark #bottom-toolbar-wrap {
+            box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, 0.45);
+        }
+        #bottom-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            width: 100%;
+            max-width: none;
+            padding: 8px 12px;
+            border-radius: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+        }
+        #bottom-toolbar::-webkit-scrollbar { display: none; }
+        .toolbar-sep {
+            width: 1px;
+            height: 28px;
+            background: var(--dock-sep);
+            flex-shrink: 0;
+            margin: 0 6px;
+        }
+        .tb-spacer {
+            flex: 1 1 auto;
+            min-width: 8px;
+        }
+        .tb-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            min-width: 48px;
+            padding: 6px 8px;
+            border-radius: 12px;
+            border: none;
+            background: transparent;
+            color: var(--dock-text);
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, transform 0.1s;
+            flex-shrink: 0;
+        }
+        .tb-btn i { font-size: 15px; line-height: 1; }
+        .tb-btn span {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            line-height: 1.1;
+            white-space: nowrap;
+            opacity: 0.85;
+        }
+        .tb-btn:hover {
+            background: var(--dock-hover);
+            color: var(--dock-text-strong);
+        }
+        .tb-btn:active:not(:disabled) { transform: scale(0.96); }
+        .tb-btn:disabled { opacity: 0.35; pointer-events: none; }
+        .tb-btn-play {
+            min-width: 56px;
+            padding: 8px 14px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #c8f542, #a3e635);
+            color: #1a1a1a !important;
+            box-shadow: 0 4px 14px -4px rgba(163, 230, 53, 0.55);
+        }
+        .tb-btn-play:hover {
+            background: linear-gradient(135deg, #d4f86a, #bef264);
+            color: #111 !important;
+            filter: brightness(1.03);
+        }
+        .tb-btn-play span { opacity: 1; font-weight: 700; }
+        body.is-playing .tb-btn-play {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            box-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.5);
+        }
+        .tb-bpm {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            min-width: 52px;
+            padding: 4px 6px;
+            border-radius: 12px;
+            color: var(--dock-text);
+            flex-shrink: 0;
+        }
+        .tb-bpm input {
+            width: 40px;
+            background: var(--dock-input-bg);
+            border: 1px solid var(--dock-input-border);
+            border-radius: 8px;
+            color: var(--dock-text-strong);
+            font-family: ui-monospace, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: center;
+            padding: 2px 2px;
+            outline: none;
+        }
+        .tb-bpm input:focus {
+            border-color: var(--theme-accent);
+            box-shadow: 0 0 0 2px var(--theme-accent-soft);
+        }
+        .tb-bpm label {
+            font-size: 9px;
+            font-weight: 600;
+            opacity: 0.75;
+        }
+        .tb-singer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px 4px 4px;
+            margin-right: 4px;
+            border-radius: 999px;
+            background: var(--dock-chip-bg);
+            border: 1px solid var(--dock-chip-border);
+            flex-shrink: 0;
+            min-width: 0;
+            max-width: 160px;
+        }
+        .tb-singer-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 60%, #0ea5e9));
+            flex-shrink: 0;
+            color: var(--theme-on-accent);
+            font-size: 13px;
+        }
+        .tb-singer-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .tb-singer-meta {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+        .tb-singer-meta .tb-singer-label {
+            font-size: 9px;
+            font-weight: 600;
+            color: var(--dock-text-muted);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .tb-singer-meta #toolbar-singer-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--dock-text-strong);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 110px;
+        }
+        @media (max-width: 640px) {
+            .tb-btn { min-width: 42px; padding: 5px 5px; }
+            .tb-btn span { font-size: 8px; }
+            .tb-singer { max-width: 120px; }
+            .tb-singer-meta #toolbar-singer-name { max-width: 72px; }
+        }
+
+        /* ===== Floating windows ===== */
+        .float-window {
+            position: fixed;
+            z-index: 50;
+            min-width: 280px;
+            max-width: min(92vw, 380px);
+            max-height: min(78vh, 640px);
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.28), 0 8px 24px -8px rgba(15, 23, 42, 0.14);
+            backdrop-filter: blur(20px) saturate(1.3);
+            -webkit-backdrop-filter: blur(20px) saturate(1.3);
+            overflow: hidden;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.96) translateY(8px);
+            transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+            pointer-events: none;
+        }
+        .float-window.is-open {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1) translateY(0);
+            pointer-events: auto;
+        }
+        .float-window-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.65rem 0.85rem;
+            border-bottom: 1px solid var(--border);
+            cursor: grab;
+            user-select: none;
+            background: var(--bg-muted);
+            flex-shrink: 0;
+        }
+        .float-window-header:active { cursor: grabbing; }
+        .float-window-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            min-width: 0;
+        }
+        .float-window-title i { color: var(--theme-accent); }
+        .float-window-body {
+            overflow-y: auto;
+            flex: 1;
+            padding: 0.85rem 1rem;
+            min-height: 0;
+        }
+        .float-window-close {
+            width: 28px; height: 28px;
+            border-radius: 0.55rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1px solid transparent;
+            transition: 0.15s;
+            flex-shrink: 0;
+        }
+        .float-window-close:hover {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+        /* Settings window default position */
+        #settings-window {
+            top: 64px;
+            left: 16px;
+            width: 320px;
+        }
+        /* Note properties window */
+        #note-modal {
+            top: auto;
+            bottom: 72px;
+            right: 16px;
+            left: auto;
+            width: min(92vw, 420px);
+            max-width: 420px;
+            max-height: min(70vh, 520px);
+            background: var(--bg-panel);
+            border-color: var(--border);
+            color: var(--text-primary);
+        }
+        #note-modal .float-window-body {
+            padding: 0.75rem 0.9rem 1rem;
+        }
+        .note-param-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.65rem 0.85rem;
+        }
+        .note-param-grid .note-param-full {
+            grid-column: 1 / -1;
+        }
+        /* Backdrop for mobile when window open */
+        .float-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 45;
+            background: rgba(15, 23, 42, 0.25);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.2s;
+        }
+        .float-backdrop.is-open {
+            opacity: 1;
+            visibility: visible;
+        }
+        @media (min-width: 1024px) {
+            .float-backdrop { display: none; }
         }
     </style>
 </head>
@@ -355,107 +677,40 @@
         </div>
     </div>
 
-    <header class="glass border-b border-sky-100/80 px-3 md:px-5 py-2.5 flex items-center justify-between shadow-soft z-30 shrink-0">
-        <!-- Brand & Mobile Sidebar Toggle -->
-        <div class="flex items-center gap-3">
-            <button id="btn-toggle-sidebar" class="lg:hidden p-2 text-slate-600 hover:text-cyan-600 hover:bg-cyan-50 rounded-xl btn-tool">
-                <i class="fa-solid fa-bars text-lg"></i>
-            </button>
-            <div class="flex items-center gap-2.5">
-                <div class="brand-chip p-2 rounded-2xl text-white font-bold flex items-center justify-center ring-2 ring-white/30">
-                    <i class="fa-solid fa-music text-base"></i>
-                </div>
-                <div class="flex flex-col">
-                    <span class="font-logo font-extrabold tracking-wider logo-text text-base md:text-lg leading-none">Vasizer</span>
-                    <span class="text-[10px] font-medium tracking-widest uppercase" style="color: var(--text-muted)">atsugiri vocabot</span>
-                </div>
+    <header class="glass border-b border-sky-100/80 px-3 md:px-5 py-2 flex items-center justify-between shadow-soft z-30 shrink-0">
+        <div class="flex items-center gap-2.5">
+            <div class="brand-chip p-1.5 rounded-xl text-white font-bold flex items-center justify-center ring-2 ring-white/30">
+                <i class="fa-solid fa-music text-sm"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-logo font-extrabold tracking-wider logo-text text-base leading-none">Vasizer</span>
+                <span class="text-[9px] font-medium tracking-widest uppercase" style="color: var(--text-muted)">atsugiri vocabot</span>
             </div>
         </div>
-
-        <!-- Controls / Playback (icon-only) -->
-        <div class="flex items-center gap-1 md:gap-1.5 flex-wrap justify-end">
-            <button id="btn-theme-toggle" class="btn-icon" title="ダーク / ライト切替" type="button">
-                <i id="icon-sun" class="fa-solid fa-sun text-sm"></i>
-                <i id="icon-moon" class="fa-solid fa-moon text-sm"></i>
-            </button>
-            <button id="btn-play" class="btn-icon-play" title="再生 / 一時停止" type="button">
-                <i class="fa-solid fa-play"></i>
-            </button>
-            <button id="btn-stop" class="btn-icon" title="停止" type="button">
-                <i class="fa-solid fa-stop text-xs"></i>
-            </button>
-
-            <div class="h-5 w-px mx-0.5 hidden sm:block" style="background: var(--border)"></div>
-
-            <!-- BPM -->
-            <div class="flex items-center gap-1 px-2 py-1 rounded-lg" style="background: var(--bg-muted); border: 1px solid var(--border)" title="テンポ">
-                <i class="fa-solid fa-gauge-high text-xs" style="color: var(--theme-accent)"></i>
-                <input id="header-bpm-input" type="number" min="40" max="240" value="120" class="w-11 rounded-md px-1 py-0.5 text-xs font-mono font-bold text-center focus:outline-none" style="background: var(--bg-panel); border: 1px solid var(--border); color: var(--theme-accent)">
-            </div>
-
-            <div class="h-5 w-px mx-0.5 hidden sm:block" style="background: var(--border)"></div>
-
-            <input type="file" id="input-open-project" accept=".json" class="hidden">
-            <button id="btn-open-project" class="btn-icon" title="プロジェクトを開く" type="button">
-                <i class="fa-solid fa-folder-open" style="color: var(--theme-accent)"></i>
-            </button>
-            <button id="btn-save-project" class="btn-icon" title="プロジェクトを保存" type="button">
-                <i class="fa-solid fa-floppy-disk" style="color: var(--theme-accent)"></i>
-            </button>
-            <button id="btn-add-measures" class="btn-icon" title="+8小節追加" type="button">
-                <i class="fa-solid fa-plus" style="color: var(--theme-accent)"></i>
-                <span id="bar-count-badge" class="text-[9px] font-mono font-bold leading-none" style="color: var(--theme-accent)">16</span>
-            </button>
-
-            <div class="h-5 w-px mx-0.5 hidden md:block" style="background: var(--border)"></div>
-
-            <button id="btn-undo" class="btn-icon" title="元に戻す (Ctrl+Z)" type="button" disabled>
-                <i class="fa-solid fa-rotate-left"></i>
-            </button>
-            <button id="btn-redo" class="btn-icon" title="やり直す (Ctrl+Y)" type="button" disabled>
-                <i class="fa-solid fa-rotate-right"></i>
-            </button>
-
-            <div class="h-5 w-px mx-0.5 hidden md:block" style="background: var(--border)"></div>
-
-            <button id="btn-copy" class="btn-icon" title="コピー (Ctrl+C)" type="button">
-                <i class="fa-solid fa-copy"></i>
-            </button>
-            <button id="btn-paste" class="btn-icon" title="貼り付け (Ctrl+V)" type="button">
-                <i class="fa-solid fa-paste"></i>
-            </button>
-            <button id="btn-select-all" class="btn-icon" title="全選択 (Ctrl+A)" type="button">
-                <i class="fa-solid fa-object-group"></i>
-            </button>
-            <button id="btn-extract-lyrics" class="btn-icon" title="歌詞を抽出" type="button">
-                <i class="fa-solid fa-file-lines"></i>
-            </button>
-            <button id="btn-export-wav" class="btn-icon" title="WAV保存" type="button">
-                <i class="fa-solid fa-download"></i>
-            </button>
-        </div>
+        <span id="voicebank-status" class="text-[10px] font-medium flex items-center gap-1" style="color: var(--text-muted)">
+            <i class="fa-solid fa-circle-notch fa-spin" style="color: var(--theme-accent)"></i> ロード中
+        </span>
     </header>
 
     <div class="flex-1 flex overflow-hidden relative">
 
-        <!-- Mobile Sidebar Overlay Backdrop -->
-        <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+        <!-- Float backdrop (mobile) -->
+        <div id="float-backdrop" class="float-backdrop"></div>
 
-        <!-- Sidebar / Voice Settings Panel -->
-        <aside id="sidebar" class="fixed lg:relative top-0 left-0 h-full w-[19.5rem] flex flex-col z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shadow-xl lg:shadow-none shrink-0">
-            <div class="px-4 py-3.5 flex items-center justify-between" style="border-bottom: 1px solid var(--border)">
-                <h2 class="font-bold flex items-center gap-2.5 text-sm" style="color: var(--text-primary)">
-                    <span class="w-8 h-8 rounded-xl flex items-center justify-center" style="background: var(--theme-accent-soft)">
-                        <i class="fa-solid fa-sliders text-sm" style="color: var(--theme-accent)"></i>
+        <!-- Settings floating window (was sidebar) -->
+        <div id="settings-window" class="float-window" role="dialog" aria-label="ボイス設定">
+            <div class="float-window-header" data-drag-handle="settings-window">
+                <div class="float-window-title">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: var(--theme-accent-soft)">
+                        <i class="fa-solid fa-sliders text-xs" style="color: var(--theme-accent)"></i>
                     </span>
-                    ボイス
-                </h2>
-                <span id="voicebank-status" class="text-[10px] font-medium flex items-center gap-1" style="color: var(--text-muted)">
-                    <i class="fa-solid fa-circle-notch fa-spin" style="color: var(--theme-accent)"></i> ロード中
-                </span>
+                    ボイス・設定
+                </div>
+                <button type="button" class="float-window-close" id="btn-close-settings" title="閉じる">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
-
-            <div class="px-4 py-4 overflow-y-auto flex-1 text-xs md:text-sm">
+            <div class="float-window-body text-xs md:text-sm">
                 <p class="sidebar-section-label">シンガー</p>
                 <div class="sidebar-field">
                     <select id="singer-mode" class="sidebar-select">
@@ -472,6 +727,31 @@
                         <option value="world">WORLD（試験的・不安定）</option>
                         <option value="formant-pitch">フォルマント（代替）</option>
                     </select>
+                </div>
+
+                <div class="sidebar-field" style="margin-top:0.75rem;padding:0.75rem;border:1px solid var(--border);border-radius:0.75rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <label style="font-weight:700;font-size:12px;">.vao / .ove ボイスバンク追加</label>
+                        <span id="vao-status-badge" style="font-size:10px;color:var(--text-muted);">未追加</span>
+                    </div>
+                    <input type="file" id="input-vao-file" accept=".vao,.ove,.zip,.txt" class="hidden">
+                    <button id="btn-load-vao-file" class="btn-tool w-full font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5" style="margin-top:0.5rem;">
+                        .vao / .ove ファイルを開く
+                    </button>
+                    <div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
+                        <input id="input-vao-url" type="url" placeholder="https://github.com/.../voice.vao / voice.ove" class="sidebar-select" style="flex:1;font-family:monospace;font-size:11px;">
+                        <button id="btn-load-vao-url" class="btn-tool font-semibold px-2.5 rounded-xl text-xs">取得</button>
+                    </div>
+                    <div id="vao-info-container" class="hidden" style="margin-top:0.5rem;font-size:10px;">
+                        <div style="display:flex;gap:0.5rem;align-items:center;">
+                            <img id="vao-loaded-image" alt="" class="hidden" style="width:44px;height:44px;object-fit:cover;border-radius:0.5rem;flex:none;">
+                            <div style="min-width:0;">
+                                <div id="vao-loaded-name" style="font-weight:700;">---</div>
+                                <div id="vao-loaded-count">音素数: 0</div>
+                                <div id="vao-loaded-desc" style="color:var(--text-muted);white-space:pre-wrap;"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <p class="sidebar-section-label" style="margin-top: 0.5rem">伴奏</p>
@@ -568,7 +848,7 @@
                     <input id="param-anime-strength" type="range" min="0" max="1" step="0.05" value="0.6" class="w-full cursor-pointer">
                 </div>
             </div>
-        </aside>
+        </div>
 
         <main class="flex-1 flex flex-col overflow-hidden relative bg-white/70">
             <div id="editor-container" class="flex-1 flex overflow-hidden">
@@ -588,85 +868,174 @@
         </main>
     </div>
 
-    <div id="note-modal" class="fixed bottom-0 left-0 right-0 z-40 transform translate-y-full transition-transform duration-250 ease-out hidden" style="background: var(--bg-panel); border-top: 1px solid var(--border); box-shadow: var(--shadow-soft); backdrop-filter: blur(16px)">
-        <div class="max-w-6xl mx-auto px-3 py-2.5">
-            <!-- Single compact row: label · lyric · params · actions -->
-            <div class="flex items-center gap-2 md:gap-3 flex-wrap md:flex-nowrap">
-                <span id="note-info-label" class="text-[11px] font-bold px-2 py-1 rounded-lg shrink-0" style="background: var(--theme-accent-soft); color: var(--theme-accent)">ノート</span>
-
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-[10px] font-semibold" style="color: var(--text-muted)">歌詞</span>
-                    <input id="modal-lyric-input" type="text" maxlength="4" class="w-14 rounded-lg px-2 py-1 text-sm font-bold text-center focus:outline-none" style="background: var(--bg-muted); border: 1px solid var(--border); color: var(--theme-accent)">
+    <!-- Bottom toolbar (Canva-like) -->
+    <div id="bottom-toolbar-wrap">
+        <div id="bottom-toolbar">
+            <!-- Character / singer chip -->
+            <div class="tb-singer" title="現在のシンガー">
+                <div class="tb-singer-avatar">
+                    <img id="toolbar-singer-img" class="hidden" alt="">
+                    <i id="toolbar-singer-icon" class="fa-solid fa-microphone"></i>
                 </div>
-
-                <div class="hidden sm:block h-5 w-px shrink-0" style="background: var(--border)"></div>
-
-                <!-- Params in one horizontal strip -->
-                <div class="flex-1 min-w-0 flex items-end gap-2 md:gap-3 overflow-x-auto pb-0.5">
-                    <div class="note-param shrink-0" style="min-width: 72px">
-                        <div class="flex justify-between items-center mb-0.5 gap-1">
-                            <label class="text-[10px] font-medium" style="color: var(--text-muted)">音量</label>
-                            <span id="modal-val-volume" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">100%</span>
-                        </div>
-                        <input id="modal-param-volume" type="range" min="0" max="1.5" step="0.05" value="1" class="w-full cursor-pointer">
-                    </div>
-                    <div class="note-param shrink-0" style="min-width: 72px">
-                        <div class="flex justify-between items-center mb-0.5 gap-1">
-                            <label class="text-[10px] font-medium" style="color: var(--text-muted)">ビブ</label>
-                            <span id="modal-val-vibrato" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">—</span>
-                        </div>
-                        <input id="modal-param-vibrato" type="range" min="-1" max="0.5" step="0.05" value="-1" class="w-full cursor-pointer" title="-1=グローバル">
-                    </div>
-                    <div class="note-param shrink-0" style="min-width: 72px">
-                        <div class="flex justify-between items-center mb-0.5 gap-1">
-                            <label class="text-[10px] font-medium" style="color: var(--text-muted)">リバーブ</label>
-                            <span id="modal-val-reverb" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">—</span>
-                        </div>
-                        <input id="modal-param-reverb" type="range" min="-1" max="0.8" step="0.05" value="-1" class="w-full cursor-pointer" title="-1=グローバル">
-                    </div>
-                    <div class="note-param shrink-0" style="min-width: 80px">
-                        <div class="flex justify-between items-center mb-0.5 gap-1">
-                            <label class="text-[10px] font-medium" style="color: var(--text-muted)">半音</label>
-                            <span id="modal-val-pitch" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">0</span>
-                        </div>
-                        <input id="modal-param-pitch" type="range" min="-12" max="12" step="0.01" value="0" class="w-full cursor-pointer" title="半音補正">
-                    </div>
-                    <div class="note-param shrink-0" style="min-width: 72px">
-                        <div class="flex justify-between items-center mb-0.5 gap-1">
-                            <label class="text-[10px] font-medium" style="color: var(--text-muted)">¢</label>
-                            <span id="modal-val-cents" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">0¢</span>
-                        </div>
-                        <input id="modal-param-cents" type="range" min="-100" max="100" step="1" value="0" class="w-full cursor-pointer" title="セント">
-                    </div>
-                    <div class="note-param shrink-0" style="min-width: 100px">
-                        <div class="flex justify-between items-center mb-0.5 gap-1">
-                            <label class="text-[10px] font-medium" style="color: var(--text-muted)">方式</label>
-                            <span id="modal-val-pitch-method" class="font-mono text-[9px] font-semibold" style="color: var(--theme-accent)">グローバル</span>
-                        </div>
-                        <select id="modal-param-pitch-method" class="w-full rounded-md px-1.5 py-0.5 text-[10px] font-medium focus:outline-none" style="background: var(--bg-muted); border: 1px solid var(--border); color: var(--text-primary)">
-                            <option value="">グローバル</option>
-                            <option value="psola">PSOLA</option>
-                            <option value="signalsmith">Signalsmith</option>
-                            <option value="world">WORLD</option>
-                            <option value="rate">pitch</option>
-                            <option value="formant-pitch">フォルマント</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-1 shrink-0 ml-auto">
-                    <button id="modal-move-btn" class="btn-icon" title="移動" type="button">
-                        <i class="fa-solid fa-arrows-up-down-left-right text-xs"></i>
-                    </button>
-                    <button id="modal-delete-btn" class="btn-icon" title="削除" type="button" style="color: #ef4444">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
-                    </button>
-                    <button id="modal-close" class="btn-icon" title="閉じる" type="button">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+                <div class="tb-singer-meta">
+                    <span class="tb-singer-label">Singer</span>
+                    <span id="toolbar-singer-name">—</span>
                 </div>
             </div>
-            <!-- Keep for JS that may set modal-move-text -->
+
+            <div class="toolbar-sep"></div>
+
+            <button id="btn-play" class="tb-btn tb-btn-play" title="再生 / 一時停止" type="button">
+                <i class="fa-solid fa-play"></i>
+                <span>再生</span>
+            </button>
+            <button id="btn-stop" class="tb-btn" title="停止" type="button">
+                <i class="fa-solid fa-stop"></i>
+                <span>停止</span>
+            </button>
+
+            <div class="tb-bpm" title="テンポ">
+                <input id="header-bpm-input" type="number" min="40" max="240" value="120">
+                <label>BPM</label>
+            </div>
+
+            <div class="toolbar-sep"></div>
+
+            <button id="btn-undo" class="tb-btn" title="元に戻す (Ctrl+Z)" type="button" disabled>
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>戻す</span>
+            </button>
+            <button id="btn-redo" class="tb-btn" title="やり直す (Ctrl+Y)" type="button" disabled>
+                <i class="fa-solid fa-rotate-right"></i>
+                <span>進む</span>
+            </button>
+
+            <div class="toolbar-sep"></div>
+
+            <button id="btn-copy" class="tb-btn" title="コピー (Ctrl+C)" type="button">
+                <i class="fa-solid fa-copy"></i>
+                <span>コピー</span>
+            </button>
+            <button id="btn-paste" class="tb-btn" title="貼り付け (Ctrl+V)" type="button">
+                <i class="fa-solid fa-paste"></i>
+                <span>貼付</span>
+            </button>
+            <button id="btn-select-all" class="tb-btn" title="全選択 (Ctrl+A)" type="button">
+                <i class="fa-solid fa-object-group"></i>
+                <span>全選択</span>
+            </button>
+            <button id="btn-add-measures" class="tb-btn" title="+8小節追加" type="button">
+                <i class="fa-solid fa-plus"></i>
+                <span>小節+ <span id="bar-count-badge">16</span></span>
+            </button>
+
+            <div class="toolbar-sep"></div>
+
+            <input type="file" id="input-open-project" accept=".json" class="hidden">
+            <button id="btn-open-project" class="tb-btn" title="プロジェクトを開く" type="button">
+                <i class="fa-solid fa-folder-open"></i>
+                <span>開く</span>
+            </button>
+            <button id="btn-save-project" class="tb-btn" title="プロジェクトを保存" type="button">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>保存</span>
+            </button>
+            <button id="btn-extract-lyrics" class="tb-btn" title="歌詞を抽出" type="button">
+                <i class="fa-solid fa-file-lines"></i>
+                <span>歌詞</span>
+            </button>
+            <button id="btn-export-wav" class="tb-btn" title="WAV保存" type="button">
+                <i class="fa-solid fa-download"></i>
+                <span>WAV</span>
+            </button>
+
+            <div class="tb-spacer"></div>
+
+            <button id="btn-theme-toggle" class="tb-btn" title="ダーク / ライト切替" type="button">
+                <i id="icon-sun" class="fa-solid fa-sun"></i>
+                <i id="icon-moon" class="fa-solid fa-moon"></i>
+                <span>テーマ</span>
+            </button>
+            <button id="btn-open-settings" class="tb-btn" title="ボイス・設定" type="button">
+                <i class="fa-solid fa-sliders"></i>
+                <span>設定</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="note-modal" class="float-window" role="dialog" aria-label="ノートプロパティ">
+        <div class="float-window-header" data-drag-handle="note-modal">
+            <div class="float-window-title">
+                <span id="note-info-label" class="text-[11px] font-bold px-2 py-0.5 rounded-md" style="background: var(--theme-accent-soft); color: var(--theme-accent)">ノート</span>
+            </div>
+            <div class="flex items-center gap-1">
+                <button id="modal-move-btn" class="btn-icon" title="移動" type="button" style="width:28px;height:28px">
+                    <i class="fa-solid fa-arrows-up-down-left-right text-xs"></i>
+                </button>
+                <button id="modal-delete-btn" class="btn-icon" title="削除" type="button" style="width:28px;height:28px;color:#ef4444">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+                <button id="modal-close" class="float-window-close" title="閉じる" type="button">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+        <div class="float-window-body">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-[10px] font-semibold" style="color: var(--text-muted)">歌詞</span>
+                <input id="modal-lyric-input" type="text" maxlength="4" class="w-16 rounded-lg px-2 py-1.5 text-sm font-bold text-center focus:outline-none" style="background: var(--bg-muted); border: 1px solid var(--border); color: var(--theme-accent)">
+            </div>
+            <div class="note-param-grid">
+                <div class="note-param">
+                    <div class="flex justify-between items-center mb-0.5 gap-1">
+                        <label class="text-[10px] font-medium" style="color: var(--text-muted)">音量</label>
+                        <span id="modal-val-volume" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">100%</span>
+                    </div>
+                    <input id="modal-param-volume" type="range" min="0" max="1.5" step="0.05" value="1" class="w-full cursor-pointer">
+                </div>
+                <div class="note-param">
+                    <div class="flex justify-between items-center mb-0.5 gap-1">
+                        <label class="text-[10px] font-medium" style="color: var(--text-muted)">ビブ</label>
+                        <span id="modal-val-vibrato" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">—</span>
+                    </div>
+                    <input id="modal-param-vibrato" type="range" min="-1" max="0.5" step="0.05" value="-1" class="w-full cursor-pointer" title="-1=グローバル">
+                </div>
+                <div class="note-param">
+                    <div class="flex justify-between items-center mb-0.5 gap-1">
+                        <label class="text-[10px] font-medium" style="color: var(--text-muted)">リバーブ</label>
+                        <span id="modal-val-reverb" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">—</span>
+                    </div>
+                    <input id="modal-param-reverb" type="range" min="-1" max="0.8" step="0.05" value="-1" class="w-full cursor-pointer" title="-1=グローバル">
+                </div>
+                <div class="note-param">
+                    <div class="flex justify-between items-center mb-0.5 gap-1">
+                        <label class="text-[10px] font-medium" style="color: var(--text-muted)">半音</label>
+                        <span id="modal-val-pitch" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">0</span>
+                    </div>
+                    <input id="modal-param-pitch" type="range" min="-12" max="12" step="0.01" value="0" class="w-full cursor-pointer" title="半音補正">
+                </div>
+                <div class="note-param">
+                    <div class="flex justify-between items-center mb-0.5 gap-1">
+                        <label class="text-[10px] font-medium" style="color: var(--text-muted)">¢</label>
+                        <span id="modal-val-cents" class="font-mono text-[10px] font-semibold" style="color: var(--theme-accent)">0¢</span>
+                    </div>
+                    <input id="modal-param-cents" type="range" min="-100" max="100" step="1" value="0" class="w-full cursor-pointer" title="セント">
+                </div>
+                <div class="note-param note-param-full">
+                    <div class="flex justify-between items-center mb-0.5 gap-1">
+                        <label class="text-[10px] font-medium" style="color: var(--text-muted)">方式</label>
+                        <span id="modal-val-pitch-method" class="font-mono text-[9px] font-semibold" style="color: var(--theme-accent)">グローバル</span>
+                    </div>
+                    <select id="modal-param-pitch-method" class="w-full rounded-md px-1.5 py-1 text-[11px] font-medium focus:outline-none" style="background: var(--bg-muted); border: 1px solid var(--border); color: var(--text-primary)">
+                        <option value="">グローバル</option>
+                        <option value="psola">PSOLA</option>
+                        <option value="signalsmith">Signalsmith</option>
+                        <option value="world">WORLD</option>
+                        <option value="rate">pitch</option>
+                        <option value="formant-pitch">フォルマント</option>
+                    </select>
+                </div>
+            </div>
             <span id="modal-move-text" class="hidden">移動</span>
         </div>
     </div>
@@ -863,6 +1232,136 @@
             } catch (e) {
                 return url;
             }
+        }
+
+        /**
+         * .vao 形式をパースする（psola版と同じ仕様。PSOLAエンジンは含まない）。
+         * 歌詞行 ↔ Base64音声行 を上から順に1対1で対応付ける。
+         * data: プレフィックスはここで剥がす（base64ToArrayBuffer は
+         * data:audio/\w+;base64, しか剥がさないため、x-wav 等にも対応）。
+         */
+
+        /* ===== .ove 形式 =====
+           実体は zip。中身:
+             あ.wav / い.mp3 ...   ファイル名(拡張子除く)=歌詞。サブフォルダ可
+             chara.txt            任意。 name= / color= / pitchMethod= / description= 等
+                                  (key=value・key:value・[section]・1行目だけ名前、に対応)
+             chara.png|jpg|jpeg|ico|webp|gif  任意。キャラ画像
+             oto.ini              任意。あればUTAUタイミングとして読む
+           zip解凍は外部ライブラリなし (DecompressionStream deflate-raw)。
+        */
+        function decodeTextSmart(bytes) {
+            const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+            let s = new TextDecoder('utf-8').decode(u8);
+            if (s.includes('\uFFFD')) { try { s = new TextDecoder('shift_jis').decode(u8); } catch(e){} }
+            return s.replace(/^\uFEFF/, '');
+        }
+        function parseCharaTxt(text) {
+            const info = {};
+            const lines = String(text||'').split(/\r?\n/);
+            for (const raw of lines) {
+                const line = raw.trim();
+                if (!line || line.startsWith('#') || line.startsWith(';') || /^\[.*\]$/.test(line)) continue;
+                const m = line.match(/^([^=:：]{1,32})\s*[=:：]\s*(.*)$/);
+                if (m) info[m[1].trim().toLowerCase()] = m[2].trim();
+                else if (!info.name) info.name = line; // 1行目が名前だけの形式
+                else info.description = (info.description ? info.description + '\n' : '') + line;
+            }
+            const pick = (...ks) => { for (const k of ks) if (info[k]) return info[k]; return ''; };
+            return {
+                name: pick('name','名前','キャラ名','character','singer','voicebank'),
+                themeColor: pick('color','theme','themecolor','theme_color','テーマカラー','色'),
+                pitchMethod: pick('pitchmethod','pitch_method','pitch','音程方式'),
+                description: pick('description','desc','説明','紹介','comment','コメント'),
+                author: pick('author','作者','制作者','creator'),
+                raw: info
+            };
+        }
+        async function unzipEntries(arrayBuffer) {
+            if (typeof DecompressionStream === 'undefined') { // 古いブラウザ用フォールバック
+                if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+                const zip = await window.JSZip.loadAsync(arrayBuffer), out = [];
+                for (const f of Object.values(zip.files)) if (!f.dir && !f.name.startsWith('__MACOSX/'))
+                    out.push({ name: f.name.replace(/\\/g, '/'), data: await f.async('uint8array') });
+                return out;
+            }
+            const buf = new Uint8Array(arrayBuffer), dv = new DataView(arrayBuffer);
+            if (buf.length < 22 || buf[0] !== 0x50 || buf[1] !== 0x4B) throw new Error('zip (.ove) 形式ではありません。');
+            // End Of Central Directory を末尾から探す
+            let eocd = -1;
+            for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65536); i--) {
+                if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+            }
+            if (eocd < 0) throw new Error('zipの目次が見つかりません。');
+            const count = dv.getUint16(eocd + 10, true);
+            let off = dv.getUint32(eocd + 16, true);
+            const entries = [];
+            for (let n = 0; n < count; n++) {
+                if (dv.getUint32(off, true) !== 0x02014b50) break;
+                const flags = dv.getUint16(off + 8, true), method = dv.getUint16(off + 10, true);
+                const compSize = dv.getUint32(off + 20, true);
+                const nameLen = dv.getUint16(off + 28, true), extraLen = dv.getUint16(off + 30, true), commentLen = dv.getUint16(off + 32, true);
+                const localOff = dv.getUint32(off + 42, true);
+                const nameBytes = buf.subarray(off + 46, off + 46 + nameLen);
+                // flag bit11 = UTF-8。無ければ日本語zip想定で Shift_JIS も試す
+                let name = (flags & 0x800) ? new TextDecoder('utf-8').decode(nameBytes) : decodeTextSmart(nameBytes);
+                name = name.replace(/\\/g, '/');
+                off += 46 + nameLen + extraLen + commentLen;
+                if (name.endsWith('/') || name.startsWith('__MACOSX/') || /(^|\/)\._/.test(name)) continue;
+                // local header からデータ開始位置
+                const lNameLen = dv.getUint16(localOff + 26, true), lExtraLen = dv.getUint16(localOff + 28, true);
+                const dataStart = localOff + 30 + lNameLen + lExtraLen;
+                const comp = buf.subarray(dataStart, dataStart + compSize);
+                entries.push({ name, method, comp });
+            }
+            for (const e of entries) {
+                if (e.method === 0) e.data = e.comp.slice();
+                else if (e.method === 8) {
+                    if (typeof DecompressionStream === 'undefined') throw new Error('このブラウザはzip解凍 (DecompressionStream) 未対応です。');
+                    const stream = new Blob([e.comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+                    e.data = new Uint8Array(await new Response(stream).arrayBuffer());
+                } else throw new Error(`未対応のzip圧縮方式です (method=${e.method}): ${e.name}`);
+                delete e.comp;
+            }
+            return entries;
+        }
+        async function parseOveContent(arrayBuffer) {
+            const entries = await unzipEntries(arrayBuffer);
+            const base = n => n.split('/').pop();
+            let chara = {}, image = null, otoText = '';
+            const audios = [];
+            for (const e of entries) {
+                const b = base(e.name), low = b.toLowerCase();
+                if (low === 'chara.txt') chara = parseCharaTxt(decodeTextSmart(e.data));
+                else if (/^chara\.(png|jpe?g|ico|webp|gif)$/.test(low)) {
+                    const mime = {png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',ico:'image/x-icon',webp:'image/webp',gif:'image/gif'}[low.split('.').pop()];
+                    image = { url: URL.createObjectURL(new Blob([e.data], {type:mime})), fileName: b };
+                }
+                else if (low === 'oto.ini') otoText = decodeTextSmart(e.data);
+                else if (/\.(wav|mp3|ogg|m4a|flac)$/i.test(b)) audios.push({ lyric: b.replace(/\.[^.]+$/, ''), data: e.data, fileName: b });
+            }
+            // 同じ歌詞が wav/mp3 両方あれば wav 優先
+            audios.sort((a,b) => (/\.wav$/i.test(b.fileName) - /\.wav$/i.test(a.fileName)));
+            const seen = new Set(), list = [];
+            for (const a of audios) if (a.lyric && !seen.has(a.lyric)) { seen.add(a.lyric); list.push(a); }
+            return { audios: list, chara, image, otoText };
+        }
+
+        function parseVaoContent(vaoText) {
+            const rawLines = String(vaoText || '').split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+            const lyricLines = [];
+            const b64Lines = [];
+            for (const line of rawLines) {
+                if (line.startsWith('data:audio') || line.startsWith('data:') || line.length > 150 || /^([A-Za-z0-9+/=]{100,})$/.test(line)) {
+                    b64Lines.push(line.replace(/^data:[^,]*,/, ''));
+                } else {
+                    lyricLines.push(line);
+                }
+            }
+            const mapping = [];
+            const minLen = Math.min(lyricLines.length, b64Lines.length);
+            for (let i = 0; i < minLen; i++) mapping.push({ lyric: lyricLines[i], b64: b64Lines[i] });
+            return mapping;
         }
 
         /**
@@ -1561,54 +2060,120 @@
         }
 
         /**
-         * Pick loopStart/loopEnd near the stable mid-vowel region, biased to
-         * low local energy mismatch (reduces periodic click on BufferSource loop).
+         * Pick loopStart/loopEnd near the stable mid-vowel region.
+         * Old version only nudged endpoints toward near-zero amplitude, so
+         * loopEnd -> loopStart still jumped in phase / slope -> a click
+         * every loop turn (the "puts" on long notes).
+         * New version: after picking loopStart, search loopEnd candidates
+         * at ~1-period steps and pick the one whose following waveform
+         * best matches the waveform at loopStart (min discontinuity).
          */
         function findSmoothLoopPoints(buffer, consonantSec = 0) {
-            const n = buffer.length;
-            const sr = buffer.sampleRate;
-            const minLoop = Math.max(64, Math.floor(sr * 0.05)); // ≥ ~50ms
-            if (n < minLoop + 16) return null;
-
-            let loopStart = Math.floor(n * 0.30);
-            let loopEnd = Math.floor(n * 0.82);
-            if (consonantSec > 0.015) {
-                const cand = Math.floor(consonantSec * sr);
-                if (cand >= Math.floor(n * 0.15) && cand <= Math.floor(n * 0.50)) {
-                    loopStart = cand;
-                }
-            }
-            if (loopEnd - loopStart < minLoop) {
-                loopStart = Math.max(0, Math.floor(n * 0.22));
-                loopEnd = Math.min(n - 1, loopStart + Math.max(minLoop, Math.floor(n * 0.45)));
-            }
-            loopStart = Math.min(loopStart, n - minLoop - 8);
-            loopEnd = Math.max(loopEnd, loopStart + minLoop);
-            loopStart = Math.max(0, loopStart);
-            loopEnd = Math.min(n, loopEnd);
-            if (loopEnd - loopStart < minLoop) return null;
-
-            // Nudge endpoints toward near-zero samples within a small window
+            const n0 = buffer ? buffer.length : 0;
+            const sr0 = buffer ? buffer.sampleRate : 44100;
+            const fallback = (n0 >= 80)
+                ? { loopStart: Math.floor(n0 * 0.30) / sr0, loopEnd: Math.floor(n0 * 0.82) / sr0 }
+                : null;
             try {
+                const n = buffer.length;
+                const sr = buffer.sampleRate;
+                const minLoop = Math.max(64, Math.floor(sr * 0.05));
+                if (n < minLoop + 16) return null;
+                let loopStart = Math.floor(n * 0.30);
+                let loopEnd = Math.floor(n * 0.82);
+                if (consonantSec > 0.015) {
+                    const cand = Math.floor(consonantSec * sr);
+                    if (cand >= Math.floor(n * 0.15) && cand <= Math.floor(n * 0.50)) loopStart = cand;
+                }
+                if (loopEnd - loopStart < minLoop) {
+                    loopStart = Math.max(0, Math.floor(n * 0.22));
+                    loopEnd = Math.min(n - 1, loopStart + Math.max(minLoop, Math.floor(n * 0.45)));
+                }
+                loopStart = Math.min(loopStart, n - minLoop - 8);
+                loopEnd = Math.max(loopEnd, loopStart + minLoop);
+                loopStart = Math.max(0, loopStart);
+                loopEnd = Math.min(n, loopEnd);
+                if (loopEnd - loopStart < minLoop) return fallback;
                 const data = buffer.getChannelData(0);
                 const win = Math.min(48, Math.floor((loopEnd - loopStart) / 8));
                 let bestS = loopStart, bestSE = Math.abs(data[loopStart]);
-                for (let i = loopStart; i < loopStart + win && i < loopEnd; i++) {
-                    const a = Math.abs(data[i]);
-                    if (a < bestSE) { bestSE = a; bestS = i; }
+                for (let k = loopStart; k < loopStart + win && k < loopEnd; k++) {
+                    const a = Math.abs(data[k]);
+                    if (a < bestSE) { bestSE = a; bestS = k; }
                 }
-                let bestE = loopEnd - 1, bestEE = Math.abs(data[loopEnd - 1] || 0);
-                for (let i = loopEnd - 1; i > loopEnd - 1 - win && i > bestS + minLoop; i--) {
-                    const a = Math.abs(data[i]);
-                    if (a < bestEE) { bestEE = a; bestE = i; }
+                loopStart = bestS;
+                const cmp = Math.max(16, Math.min(256, Math.floor(sr * 0.006), Math.floor((loopEnd - loopStart) / 4)));
+                const period = Math.max(20, Math.round(sr / 140));
+                let bestE = loopEnd, bestScore = Infinity;
+                const lo = Math.max(loopStart + minLoop, loopEnd - period * 4);
+                const hi = Math.min(n - cmp - 2, loopEnd + period * 4);
+                for (let cand = lo; cand <= hi; cand++) {
+                    let score = 0;
+                    for (let k = 0; k < cmp; k += 2) {
+                        const d = data[cand + k] - data[loopStart + k];
+                        score += d * d;
+                        const ds = (data[cand + k + 1] - data[cand + k]) - (data[loopStart + k + 1] - data[loopStart + k]);
+                        score += ds * ds * 4;
+                    }
+                    if (score < bestScore) { bestScore = score; bestE = cand; }
                 }
-                if (bestE - bestS >= minLoop) {
-                    loopStart = bestS;
-                    loopEnd = bestE + 1;
-                }
-            } catch (e) {}
+                if (bestE - loopStart >= minLoop) loopEnd = bestE;
+                return { loopStart: loopStart / sr, loopEnd: loopEnd / sr };
+            } catch (e) { return fallback; }
+        }
 
-            return { loopStart: loopStart / sr, loopEnd: loopEnd / sr };
+        /**
+         * Build a stretched buffer by repeating [loopStart, loopEnd) with a
+         * linear crossfade at every junction. Direct-copy construction:
+         * never reads back a partially written destination.
+         * Returns null on any problem (caller falls back to hard loop).
+         */
+        function buildCrossfadedLoopBuffer(audioCtx, srcBuf, needSrcSec, loopStartSec, loopEndSec, crossMs = 18) {
+            try {
+                if (!audioCtx || !srcBuf || !isFinite(needSrcSec) || needSrcSec <= 0) return null;
+                const sr = srcBuf.sampleRate;
+                const nCh = srcBuf.numberOfChannels;
+                const ls = Math.floor(loopStartSec * sr);
+                const le = Math.floor(loopEndSec * sr);
+                if (!(le - ls >= Math.floor(sr * 0.03)) || ls < 0 || le > srcBuf.length) return null;
+                const need = Math.min(Math.ceil(needSrcSec * sr) + Math.floor(sr * 0.05), Math.floor(sr * 30));
+                if (need <= srcBuf.length) return null;
+                const out = audioCtx.createBuffer(nCh, need, sr);
+                const cross = Math.max(8, Math.min(Math.floor(sr * crossMs / 1000), Math.floor((le - ls) / 3), 2048));
+                const segLen = le - ls;
+                for (let c = 0; c < nCh; c++) {
+                    const src = srcBuf.getChannelData(c);
+                    const dst = out.getChannelData(c);
+                    const headLen = Math.min(le, need);
+                    for (let k = 0; k < headLen; k++) dst[k] = src[k];
+                    let writePos = le;
+                    let guard = 0;
+                    while (writePos < need && guard++ < 10000) {
+                        const overlapStart = writePos - cross;
+                        const segTake = Math.min(segLen, need - overlapStart);
+                        if (segTake <= cross) break;
+                        for (let k = 0; k < segTake; k++) {
+                            const outIdx = overlapStart + k;
+                            if (outIdx < 0 || outIdx >= need) continue;
+                            if (k < cross) {
+                                const w = 0.5 - 0.5 * Math.cos(Math.PI * (k / cross));
+                                // Linear (not equal-power): loop sides are in
+                                // phase, equal-power would sum to 1.41x.
+                                dst[outIdx] = dst[outIdx] * (1 - w) + src[ls + k] * w;
+                            } else {
+                                dst[outIdx] = src[ls + k];
+                            }
+                        }
+                        writePos = overlapStart + segTake;
+                    }
+                    // Tail fade: LAST samples -> 0.
+                    const tail = Math.min(Math.floor(sr * 0.005), need);
+                    for (let k = 0; k < tail; k++) {
+                        dst[need - 1 - k] *= (k / Math.max(1, tail));
+                    }
+                }
+                return out;
+            } catch (e) { return null; }
         }
 
         let samplePitchMethod = 'rate'; // rate | psola | signalsmith | world | formant-pitch
@@ -1716,18 +2281,39 @@
 
         // Theme accent — drives notes, playhead, buttons, sidebar accents
         function hexToRgb(hex) {
-            let h = hex.replace('#', '');
+            let h = String(hex || '').replace('#', '').trim();
             if (h.length === 3) h = h.split('').map(c => c + c).join('');
+            if (h.length === 8) h = h.slice(0, 6); // drop alpha
+            if (h.length !== 6) return [6, 182, 212];
             const n = parseInt(h, 16);
+            if (!Number.isFinite(n)) return [6, 182, 212];
             return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
         }
-        function applyThemeColor(hex) {
-            if (!hex || typeof hex !== 'string') return;
-            let c = hex.trim();
-            if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(c)) return;
-            if (c.length === 4) {
-                c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+        /** Normalize color strings from chara.txt / JSON into #RRGGBB or null. */
+        function normalizeHexColor(input) {
+            if (input == null) return null;
+            let s = String(input).trim();
+            if (!s) return null;
+            // rgb(r,g,b) / rgba(...)
+            const rgb = s.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i);
+            if (rgb) {
+                const r = Math.min(255, parseInt(rgb[1], 10));
+                const g = Math.min(255, parseInt(rgb[2], 10));
+                const b = Math.min(255, parseInt(rgb[3], 10));
+                return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
             }
+            if (s[0] !== '#') s = '#' + s;
+            if (/^#([0-9a-fA-F]{3})$/.test(s)) {
+                s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+            } else if (/^#([0-9a-fA-F]{8})$/.test(s)) {
+                s = '#' + s.slice(1, 7);
+            }
+            if (!/^#([0-9a-fA-F]{6})$/.test(s)) return null;
+            return s.toLowerCase();
+        }
+        function applyThemeColor(hex) {
+            const c = normalizeHexColor(hex);
+            if (!c) return;
             try {
                 const [r, g, b] = hexToRgb(c);
                 const root = document.documentElement;
@@ -1735,11 +2321,31 @@
                 root.style.setProperty('--theme-accent-rgb', `${r}, ${g}, ${b}`);
                 root.style.setProperty('--theme-accent-soft', `rgba(${r}, ${g}, ${b}, 0.14)`);
                 root.style.setProperty('--theme-accent-mid', `rgba(${r}, ${g}, ${b}, 0.35)`);
-                // Luminance for on-accent text
                 const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
                 root.style.setProperty('--theme-on-accent', lum > 0.62 ? '#0f172a' : '#ffffff');
                 requestDraw();
             } catch (e) {}
+        }
+
+        /** Update bottom-toolbar character chip (name + icon). */
+        function updateActiveSingerUI(info) {
+            const nameEl = document.getElementById('toolbar-singer-name');
+            const imgEl = document.getElementById('toolbar-singer-img');
+            const iconEl = document.getElementById('toolbar-singer-icon');
+            const name = (info && (info.name || info.vbName)) || '';
+            const imageUrl = (info && (info.imageUrl || info.image)) || '';
+            if (nameEl) nameEl.textContent = name || '—';
+            if (imgEl && iconEl) {
+                if (imageUrl) {
+                    imgEl.src = imageUrl;
+                    imgEl.classList.remove('hidden');
+                    iconEl.classList.add('hidden');
+                } else {
+                    imgEl.removeAttribute('src');
+                    imgEl.classList.add('hidden');
+                    iconEl.classList.remove('hidden');
+                }
+            }
         }
 
         function getCssVar(name, fallback) {
@@ -2078,6 +2684,102 @@
             }
 
             /**
+             * .vao ボイスバンクを登録する（VAO読み込みの移植部分）。
+             * legato の既存 voicebanks[].buffers 構造にそのまま入れるため、
+             * 単音は playNote()、ー は playLegatoGroup() がそのまま鳴らす。
+             * 音程方式は legato 側の現在の samplePitchMethod を引き継ぐ
+             * （psola版の PSOLA / WORLD エンジンは移植しない）。
+             */
+            async registerVaoVoicebank(vbName, vaoText) {
+                if (!this.isInit) this.init();
+                const parsedList = parseVaoContent(vaoText);
+                if (parsedList.length === 0) throw new Error('有効な音素データまたはBase64が見つかりませんでした。');
+                const vbId = 'vao_' + Date.now();
+                const buffers = {};
+                let loadedCount = 0;
+                for (const item of parsedList) {
+                    try {
+                        const arrayBuffer = base64ToArrayBuffer(item.b64);
+                        const audioBuf = await this.ctx.decodeAudioData(arrayBuffer.slice(0));
+                        polishSampleBuffer(audioBuf);
+                        buffers[item.lyric] = audioBuf;
+                        loadedCount++;
+                    } catch (err) {}
+                }
+                if (loadedCount === 0) throw new Error('Base64音声のデコードに失敗しました。');
+                samplePitchCache.clear();
+                const defaultPitchMethod = normalizeBankPitchMethod(samplePitchMethod);
+                this.voicebanks[vbId] = {
+                    id: vbId,
+                    name: vbName,
+                    buffers,
+                    themeColor: '#6366f1',
+                    defaultPitchMethod,
+                    otoParams: Object.create(null)
+                };
+                const modeSelect = document.getElementById('singer-mode');
+                if (modeSelect) {
+                    const opt = document.createElement('option');
+                    opt.value = vbId;
+                    opt.innerText = `\u2728 ${vbName} (VAO音源 / ${loadedCount}音素)`;
+                    modeSelect.appendChild(opt);
+                    modeSelect.value = vbId;
+                    this.mode = vbId;
+                }
+                return { vbId, loadedCount };
+            }
+
+
+            /** .ove (zip) ボイスバンクを登録する。 */
+            async registerOveVoicebank(vbName, arrayBuffer) {
+                if (!this.isInit) this.init();
+                const { audios, chara, image, otoText } = await parseOveContent(arrayBuffer);
+                if (!audios.length) throw new Error('.ove 内に あ.wav / い.mp3 のような音声ファイルが見つかりませんでした。');
+                const name = chara.name || vbName;
+                const buffers = {}; let loadedCount = 0;
+                // 並列デコード (同時8件まで)
+                for (let i = 0; i < audios.length; i += 8) {
+                    await Promise.all(audios.slice(i, i + 8).map(async item => {
+                        try {
+                            const audioBuf = await this.ctx.decodeAudioData(item.data.buffer.slice(item.data.byteOffset, item.data.byteOffset + item.data.byteLength));
+                            polishSampleBuffer(audioBuf);
+                            buffers[item.lyric] = audioBuf; loadedCount++;
+                        } catch (err) { console.warn('.ove decode失敗:', item.fileName, err); }
+                    }));
+                }
+                if (!loadedCount) throw new Error('.ove 内の音声デコードに失敗しました。');
+                samplePitchCache.clear();
+                const vbId = 'ove_' + Date.now();
+                const themeColor = normalizeHexColor(chara.themeColor) || '#6366f1';
+                let otoParams = Object.create(null);
+                if (otoText) { try { otoParams = alignOtoParamsToLyrics(parseUtauOtoIni(otoText), Object.keys(buffers)); } catch(e){} }
+                const defaultPitchMethod = normalizeBankPitchMethod(chara.pitchMethod || samplePitchMethod);
+                const imageUrl = image ? image.url : null;
+                this.voicebanks[vbId] = {
+                    id: vbId, name, buffers, themeColor,
+                    defaultPitchMethod,
+                    otoParams, imageUrl,
+                    description: chara.description || '', author: chara.author || '', charaInfo: chara.raw || {}
+                };
+                samplePitchMethod = defaultPitchMethod;
+                const pitchSel = document.getElementById('sample-pitch-method');
+                if (pitchSel) pitchSel.value = defaultPitchMethod;
+                applyThemeColor(themeColor);
+                const modeSelect = document.getElementById('singer-mode');
+                if (modeSelect) {
+                    const opt = document.createElement('option');
+                    opt.value = vbId;
+                    opt.innerText = `\u2728 ${name} (OVE音源 / ${loadedCount}音素)`;
+                    opt.dataset.theme = themeColor;
+                    modeSelect.appendChild(opt); modeSelect.value = vbId; this.mode = vbId;
+                }
+                return {
+                    vbId, loadedCount, name, themeColor, imageUrl,
+                    description: chara.description || '', author: chara.author || ''
+                };
+            }
+
+            /**
              * Populate singer select from VOICEBANKS without fetching audio.
              * Actual sample data is loaded on demand via ensureVoicebankLoaded().
              */
@@ -2216,6 +2918,9 @@
                             const sel = document.getElementById('sample-pitch-method');
                             if (sel) sel.value = samplePitchMethod;
                         }
+                        updateActiveSingerUI({ name: vb.name || label, imageUrl: vb.imageUrl || '' });
+                    } else {
+                        updateActiveSingerUI({ name: label, imageUrl: '' });
                     }
                     showStudioLoading('スタジオの準備が完了しました');
                     await new Promise(r => setTimeout(r, 350));
@@ -2455,13 +3160,50 @@
                 src.playbackRate.setValueAtTime(playRate, audioStart);
 
                 const sampleDur = pitchedBuf.duration / Math.max(playRate, 0.01);
-                // Sustain by looping ONLY when the pitched sample is clearly shorter than the note.
-                // IMPORTANT: UTAU "consonant" is defined on the original full WAV (after offset).
-                // Vasizer .0vb samples are already cut, so treating consonant*sr as an absolute
-                // index often lands near the end or in a noisy tail → buzz on あ/い etc.
-                if ((!useRate || useFormantPitch) && durationSec + preSec > sampleDur * 1.08 && pitchedBuf.duration >= 0.06) {
-                    const lp = findSmoothLoopPoints(pitchedBuf, consonantSec);
-                    if (lp) {
+                // Sustain by REPEATING the vowel with a crossfade, NOT by
+                // BufferSource.loop. A hard loop jumps loopEnd->loopStart in
+                // one sample; any phase/slope mismatch becomes a click, and
+                // it repeats at every loop turn -> the "puts puts" on long
+                // (non-ー) notes. The crossfaded buffer has no such jump.
+                // NOTE: also applies to rate mode, which previously just ran
+                // out of sample and went silent on long notes.
+                if (durationSec + preSec > sampleDur * 1.08 && pitchedBuf.duration >= 0.06) {
+                    // Long-note sustain. Two paths:
+                    // - rate / formant-pitch (pitchedBuf === sampleBuf): the
+                    //   crossfaded stretched buffer. Confirmed working:
+                    //   pitch mode plays long notes.
+                    // - offline pitch (psola / signalsmith / world): DO NOT
+                    //   replace src.buffer. An engine-made pitched buffer
+                    //   (mono, via monoToBuffer) does not survive the
+                    //   stretched-buffer replacement — long single notes go
+                    //   silent there, while short notes (which never enter
+                    //   this branch) play fine. Use the same hard loop with
+                    //   smooth loop points the legato path uses for ー.
+                    //   It can still click faintly, but it always plays.
+                    let lp = null;
+                    try {
+                        lp = findSmoothLoopPoints(pitchedBuf, consonantSec);
+                    } catch (e) { lp = null; }
+                    if (pitchedBuf === sampleBuf && lp) {
+                        let stretched = null;
+                        try {
+                            stretched = buildCrossfadedLoopBuffer(
+                                this.ctx, pitchedBuf,
+                                (durationSec + preSec + 0.05) * Math.max(playRate, 0.01),
+                                lp.loopStart, lp.loopEnd);
+                            if (stretched && (stretched.duration / Math.max(playRate, 0.01)) < (durationSec + preSec - 0.01)) {
+                                stretched = null;
+                            }
+                        } catch (e) { stretched = null; }
+                        if (stretched) {
+                            src.buffer = stretched;
+                            src.loop = false;
+                        } else if (lp.loopEnd > lp.loopStart) {
+                            src.loop = true;
+                            src.loopStart = lp.loopStart;
+                            src.loopEnd = lp.loopEnd;
+                        }
+                    } else if (lp && lp.loopEnd > lp.loopStart) {
                         src.loop = true;
                         src.loopStart = lp.loopStart;
                         src.loopEnd = lp.loopEnd;
@@ -2683,7 +3425,11 @@
                     playRate = targetRate;
                 }
 
-                // Loop for long sustains (use pitched buffer duration)
+                // Loop for long sustains (use pitched buffer duration).
+                // Legato keeps BufferSource.loop because playbackRate is
+                // automated per segment, so it cannot use a pre-rendered
+                // stretched buffer. The click is reduced by the best-match
+                // loop points in findSmoothLoopPoints().
                 const absRate = Math.max(Math.pow(2, (firstMidi - baseMidiForRate) / 12), 0.01);
                 const sampleDur = pitchedBuf.duration / absRate;
                 if (totalDurationSec + preSec > sampleDur * 1.08 && pitchedBuf.duration >= 0.06) {
@@ -3861,20 +4607,14 @@
                 moveTextEl.innerText = state.moveModeNoteId === note.id ? '移動解除' : '移動';
             }
             if (noteModal) {
-                noteModal.classList.remove('hidden');
-                requestAnimationFrame(() => {
-                    noteModal.classList.remove('translate-y-full');
-                });
+                noteModal.classList.add('is-open');
             }
             requestDraw();
         }
 
         function closeNoteModal() {
             if (noteModal) {
-                noteModal.classList.add('translate-y-full');
-                setTimeout(() => {
-                    noteModal.classList.add('hidden');
-                }, 200);
+                noteModal.classList.remove('is-open');
             }
             state.selectedNoteForModal = null;
             state.moveModeNoteId = null;
@@ -3972,9 +4712,7 @@
             document.body.classList.add('is-playing');
             const playBtn = document.getElementById('btn-play');
             if (playBtn) {
-                playBtn.style.background = 'linear-gradient(135deg, #f59e0b, #f97316)';
-                playBtn.style.boxShadow = '0 4px 16px -4px rgba(245, 158, 11, 0.45)';
-                playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+                playBtn.innerHTML = '<i class="fa-solid fa-pause"></i><span>一時停止</span>';
             }
 
             state.playbackStartTick = state.currentTick;
@@ -4032,21 +4770,28 @@
                 pitchSegments[0].offsetSec = 0;
 
                 const noteParams = makeNoteParams(g.baseNote, state.notes, synth);
-                // If only one segment (no ー), keep original single-note path for best quality (PSOLA etc.)
-                if (g.segments.length === 1) {
-                    const note = g.baseNote;
-                    const noteDuration = note.durationTicks * secondsPerTick;
-                    const effectiveLyric = g.baseLyric;
-                    synth.playNote(note.pitch, noteDuration, effectiveLyric, groupStartTime, note.lyric, noteParams);
-                } else {
-                    synth.playLegatoGroup(
-                        g.baseLyric,
-                        totalDurationSec,
-                        groupStartTime,
-                        pitchSegments,
-                        noteParams,
-                        g.originalLyric
-                    );
+                // One bad note must never abort the whole scheduling loop:
+                // before this guard, an exception here skipped tickLoop below,
+                // left isPlaying=true, and the play button then ignored every
+                // retry — "long notes break playback and the bar never moves".
+                try {
+                    if (g.segments.length === 1) {
+                        const note = g.baseNote;
+                        const noteDuration = note.durationTicks * secondsPerTick;
+                        const effectiveLyric = g.baseLyric;
+                        synth.playNote(note.pitch, noteDuration, effectiveLyric, groupStartTime, note.lyric, noteParams);
+                    } else {
+                        synth.playLegatoGroup(
+                            g.baseLyric,
+                            totalDurationSec,
+                            groupStartTime,
+                            pitchSegments,
+                            noteParams,
+                            g.originalLyric
+                        );
+                    }
+                } catch (e) {
+                    console.warn('Skipped a note that failed to schedule:', g.baseLyric, e);
                 }
             }
 
@@ -4089,9 +4834,7 @@
             document.body.classList.remove('is-playing');
             const playBtn = document.getElementById('btn-play');
             if (playBtn) {
-                playBtn.style.background = '';
-                playBtn.style.boxShadow = '';
-                playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+                playBtn.innerHTML = '<i class="fa-solid fa-play"></i><span>再生</span>';
             }
 
             requestDraw();
@@ -4234,19 +4977,62 @@
                 });
             }
 
-            // Sidebar toggles
-            const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
-            const sidebar = document.getElementById('sidebar');
-            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            // Floating settings window
+            const settingsWindow = document.getElementById('settings-window');
+            const btnOpenSettings = document.getElementById('btn-open-settings');
+            const btnCloseSettings = document.getElementById('btn-close-settings');
+            const floatBackdrop = document.getElementById('float-backdrop');
 
-            if (btnToggleSidebar && sidebar && sidebarOverlay) {
-                const toggleSidebar = () => {
-                    sidebar.classList.toggle('-translate-x-full');
-                    sidebarOverlay.classList.toggle('hidden');
-                };
-                btnToggleSidebar.addEventListener('click', toggleSidebar);
-                sidebarOverlay.addEventListener('click', toggleSidebar);
+            function openSettingsWindow() {
+                if (settingsWindow) settingsWindow.classList.add('is-open');
+                if (floatBackdrop && window.innerWidth < 1024) floatBackdrop.classList.add('is-open');
             }
+            function closeSettingsWindow() {
+                if (settingsWindow) settingsWindow.classList.remove('is-open');
+                if (floatBackdrop) floatBackdrop.classList.remove('is-open');
+            }
+            if (btnOpenSettings) btnOpenSettings.addEventListener('click', () => {
+                if (settingsWindow && settingsWindow.classList.contains('is-open')) closeSettingsWindow();
+                else openSettingsWindow();
+            });
+            if (btnCloseSettings) btnCloseSettings.addEventListener('click', closeSettingsWindow);
+            if (floatBackdrop) floatBackdrop.addEventListener('click', () => {
+                closeSettingsWindow();
+            });
+
+            // Drag floating windows by header
+            (function initFloatDrag() {
+                let dragEl = null, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+                document.querySelectorAll('[data-drag-handle]').forEach(handle => {
+                    handle.addEventListener('pointerdown', (e) => {
+                        if (e.button !== 0) return;
+                        if (e.target.closest('button, input, select, a')) return;
+                        const id = handle.getAttribute('data-drag-handle');
+                        dragEl = document.getElementById(id);
+                        if (!dragEl) return;
+                        const rect = dragEl.getBoundingClientRect();
+                        dragEl.style.left = rect.left + 'px';
+                        dragEl.style.top = rect.top + 'px';
+                        dragEl.style.right = 'auto';
+                        dragEl.style.bottom = 'auto';
+                        startX = e.clientX; startY = e.clientY;
+                        origLeft = rect.left; origTop = rect.top;
+                        handle.setPointerCapture(e.pointerId);
+                        e.preventDefault();
+                    });
+                    handle.addEventListener('pointermove', (e) => {
+                        if (!dragEl) return;
+                        const dx = e.clientX - startX;
+                        const dy = e.clientY - startY;
+                        const maxL = window.innerWidth - 80;
+                        const maxT = window.innerHeight - 60;
+                        dragEl.style.left = Math.max(8, Math.min(maxL, origLeft + dx)) + 'px';
+                        dragEl.style.top = Math.max(8, Math.min(maxT, origTop + dy)) + 'px';
+                    });
+                    handle.addEventListener('pointerup', () => { dragEl = null; });
+                    handle.addEventListener('pointercancel', () => { dragEl = null; });
+                });
+            })();
 
             // Timeline Seeking
             rulerCanvas.addEventListener('click', (e) => {
@@ -4550,6 +5336,9 @@
                             const sel = document.getElementById('sample-pitch-method');
                             if (sel) sel.value = samplePitchMethod;
                         }
+                        updateActiveSingerUI({ name: vb.name || name, imageUrl: vb.imageUrl || '' });
+                    } else {
+                        updateActiveSingerUI({ name, imageUrl: '' });
                     }
                     samplePitchCache.clear();
                     scheduleSamplePreprocess(40);
@@ -4572,6 +5361,78 @@
                     samplePitchMethod = e.target.value;
                     samplePitchCache.clear();
                     scheduleSamplePreprocess(40);
+                });
+            }
+
+            // .vao Voicebank Loader (VAO読み込みの移植部分)
+            const inputVaoFile = document.getElementById('input-vao-file');
+            const btnLoadVaoFile = document.getElementById('btn-load-vao-file');
+            const inputVaoUrl = document.getElementById('input-vao-url');
+            const btnLoadVaoUrl = document.getElementById('btn-load-vao-url');
+            const vaoStatusBadge = document.getElementById('vao-status-badge');
+            const vaoInfoContainer = document.getElementById('vao-info-container');
+            const vaoLoadedName = document.getElementById('vao-loaded-name');
+            const vaoLoadedCount = document.getElementById('vao-loaded-count');
+            const vaoLoadedImage = document.getElementById('vao-loaded-image');
+            const vaoLoadedDesc = document.getElementById('vao-loaded-desc');
+            const showLoadedBank = (result, fallbackName) => {
+                if (vaoStatusBadge) vaoStatusBadge.innerHTML = '追加完了';
+                if (vaoInfoContainer) vaoInfoContainer.classList.remove('hidden');
+                if (vaoLoadedName) vaoLoadedName.innerText = result.name || fallbackName;
+                if (vaoLoadedCount) vaoLoadedCount.innerText = `読み込み音素数: ${result.loadedCount}音素`;
+                if (vaoLoadedDesc) vaoLoadedDesc.innerText = [result.author && `作者: ${result.author}`, result.description].filter(Boolean).join('\n');
+                if (vaoLoadedImage) {
+                    if (result.imageUrl) { vaoLoadedImage.src = result.imageUrl; vaoLoadedImage.classList.remove('hidden'); }
+                    else vaoLoadedImage.classList.add('hidden');
+                }
+                if (result.themeColor) applyThemeColor(result.themeColor);
+                updateActiveSingerUI({
+                    name: result.name || fallbackName,
+                    imageUrl: result.imageUrl || ''
+                });
+                scheduleSamplePreprocess(40);
+            };
+            const applyVaoContent = async (name, vaoText) => {
+                if (vaoStatusBadge) vaoStatusBadge.innerHTML = 'ロード中...';
+                try { showLoadedBank(await synth.registerVaoVoicebank(name, vaoText), name); }
+                catch (err) { console.error(err); if (vaoStatusBadge) vaoStatusBadge.innerHTML = 'エラー'; alert(err.message || err); }
+            };
+            const applyOveContent = async (name, arrayBuffer) => {
+                if (vaoStatusBadge) vaoStatusBadge.innerHTML = 'ロード中...';
+                try { showLoadedBank(await synth.registerOveVoicebank(name, arrayBuffer), name); }
+                catch (err) { console.error(err); if (vaoStatusBadge) vaoStatusBadge.innerHTML = 'エラー'; alert(err.message || err); }
+            };
+            const isZipBuffer = ab => { const u = new Uint8Array(ab); return u[0] === 0x50 && u[1] === 0x4B; };
+            if (btnLoadVaoFile && inputVaoFile) {
+                btnLoadVaoFile.addEventListener('click', () => inputVaoFile.click());
+                inputVaoFile.addEventListener('change', async (e) => {
+                    const file = e.target.files[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    const name = file.name.replace(/\.(vao|ove|zip|txt)$/i, '');
+                    if (/\.(ove|zip)$/i.test(file.name)) return applyOveContent(name, await file.arrayBuffer());
+                    const ab = await file.arrayBuffer();
+                    if (isZipBuffer(ab)) return applyOveContent(name, ab); // 拡張子違いでも中身で判定
+                    return applyVaoContent(name, decodeTextSmart(new Uint8Array(ab)));
+                });
+            }
+            if (btnLoadVaoUrl && inputVaoUrl) {
+                btnLoadVaoUrl.addEventListener('click', async () => {
+                    const rawUrl = inputVaoUrl.value.trim();
+                    if (!rawUrl) return;
+                    const targetUrl = convertToRawGithubUrl(rawUrl);
+                    if (vaoStatusBadge) vaoStatusBadge.innerHTML = '取得中...';
+                    try {
+                        const res = await fetch(targetUrl);
+                        if (!res.ok) throw new Error(`HTTPエラー: ${res.status}`);
+                        const ab = await res.arrayBuffer();
+                        const fileName = decodeURIComponent(rawUrl.split('/').pop().split('?')[0]).replace(/\.(vao|ove|zip|txt)$/i, '') || 'カスタム音源';
+                        if (/\.(ove|zip)(\?|$)/i.test(rawUrl) || isZipBuffer(ab)) await applyOveContent(fileName, ab);
+                        else await applyVaoContent(fileName, decodeTextSmart(new Uint8Array(ab)));
+                    } catch (err) {
+                        console.error(err);
+                        if (vaoStatusBadge) vaoStatusBadge.innerHTML = '失敗';
+                    }
                 });
             }
 
