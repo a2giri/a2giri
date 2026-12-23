@@ -1115,59 +1115,44 @@
 
         // ============================================================
         //  ★ ボイスバンク一覧（ここを編集するだけ・複数追加OK）
-        //  Neko も含め、すべて同じ形式です。
         // ------------------------------------------------------------
-        //  {
-        //    name: "シンガー名",
-        //    themeColor: "#fcb600",
-        //    pitchMethod: "pitch",   // "pitch" | "psola" | "signalsmith" | "world" | "formant-pitch"
-        //    otoUrl: "https://.../oto.ini",  // 1行1音素（簡易リスト）
-        //    uUrl:   "https://.../u.txt",    // 1行1Base64・otoと同じ順
-        //    // 任意: UTAU形式の oto.ini（先行発声・オーバーラップ等を反映）
-        //    // エイリアス名は otoUrl の音素名と一致させる
-        //    UiniURL: "https://.../utau_oto.ini"
-        //    // 別名: utauOtoUrl / otoIniUrl / uiniUrl も可
-        //  }
-        //  UTAU oto.ini 書式:
-        //    filename.wav=alias,offset,consonant,cutoff,preutterance,overlap
-        //    （時間は ms。alias が空ならファイル名がエイリアス）
+        //  【方式A】oto.ini + Base64
+        //    otoUrl + uUrl (+ 任意で UiniURL)
+        //  【方式B】.ove パッケージ
+        //    oveUrl: "https://.../voice.ove"  ← otoUrl ではなく oveUrl を使う
         // ============================================================
         const VOICEBANKS = [
             {
                 id: "neko",
-                name: "透久音ネコ（SVM)",
-                themeColor: "#fcb600",
+                name: "透久音ネコ",
+                themeColor: "#ffffff",
                 pitchMethod: "pitch",
-                otoUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/neko.ini",
-                uUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/neko.0vb"
+                // ★ .ove は otoUrl ではなく oveUrl
+                oveUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/neko.ove"
             },
             {
                 id: "rei",
-                name: "足立レイ（初代）",
-                themeColor: "#fc9c00",
+                name: "足立レイ",
+                themeColor: "#ffffff",
                 pitchMethod: "signalsmith",
-                otoUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/adachirei.ini",
-                uUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/adachirei.0vb",
-                // UTAU形式 oto.ini（任意）。先行発声・オーバーラップを再生に反映
-                UiniURL: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/adachirei_oto.ini"
+                // ★ .ove は otoUrl ではなく oveUrl
+                oveUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/adachirei.ove"
             },
             {
                 id: "teto",
-                name: "重音テト（初代）",
-                themeColor: "#ff1919",
+                name: "重音テト",
+                themeColor: "#ffffff",
                 pitchMethod: "signalsmith",
-                otoUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/teto.ini",
-                uUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/teto.0vb",
-                UiniURL: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/teto_oto.ini"
+                // ★ .ove は otoUrl ではなく oveUrl
+                oveUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/teto.ove"
             },
             {
                 id: "poyo",
                 name: "ぽよろいど",
-                themeColor: "#ffa6cb",
+                themeColor: "#ffffff",
                 pitchMethod: "signalsmith",
-                otoUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/poyoroid.ini",
-                uUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/poyoroid.0vb",
-                UiniURL: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/poyoroid_oto.ini"
+                // ★ .ove は otoUrl ではなく oveUrl
+                oveUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/poyoroid.ove"
             },
             {
                 id: "mail",
@@ -1180,21 +1165,26 @@
             {
                 id: "miku",
                 name: "初音ミク",
-                themeColor: "#00bfbf",
+                themeColor: "#ffffff",
                 pitchMethod: "signalsmith",
-                otoUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/miku.ini",
-                uUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/miku.0vb",
-                // UTAU形式 oto.ini（任意）。先行発声・オーバーラップを再生に反映
-                UiniURL: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/miku_oto.ini"
+                // ★ .ove は otoUrl ではなく oveUrl
+                oveUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/miku.ove"
             },
             {
-                id: "miku_cute",
-                name: "初音ミク -cute版-",
-                themeColor: "#00bfbf",
+                id: "kahu",
+                name: "可不",
+                themeColor: "#ffffff",
                 pitchMethod: "signalsmith",
-                otoUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/miku_cute.ini",
-                uUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/miku_cute.0vb",
-                // UTAU形式 oto.ini（任意）。先行発声・オーバーラップを再生に反映
+                // ★ .ove は otoUrl ではなく oveUrl
+                oveUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/kahu.ove"
+            },
+            {
+                id: "flower",
+                name: "Flower",
+                themeColor: "#ffffff",
+                pitchMethod: "signalsmith",
+                // ★ .ove は otoUrl ではなく oveUrl
+                oveUrl: "https://proxy.a2giri.workers.dev/?url=https://gitlab.com/a2giri/vasizer/-/raw/main/flower.ove"
             }
             // 追加例（カンマを忘れずに）:
             // ,{
@@ -2730,14 +2720,16 @@
             }
 
 
-            /** .ove (zip) ボイスバンクを登録する。 */
-            async registerOveVoicebank(vbName, arrayBuffer) {
+            /**
+             * .ove (zip) ボイスバンクを登録する。
+             * options: { vbId, select, themeColor, pitchMethod, name, oveUrl }
+             */
+            async registerOveVoicebank(vbName, arrayBuffer, options = {}) {
                 if (!this.isInit) this.init();
                 const { audios, chara, image, otoText } = await parseOveContent(arrayBuffer);
                 if (!audios.length) throw new Error('.ove 内に あ.wav / い.mp3 のような音声ファイルが見つかりませんでした。');
-                const name = chara.name || vbName;
+                const name = (chara.name || options.name || vbName || 'OVE Singer').toString().trim();
                 const buffers = {}; let loadedCount = 0;
-                // 並列デコード (同時8件まで)
                 for (let i = 0; i < audios.length; i += 8) {
                     await Promise.all(audios.slice(i, i + 8).map(async item => {
                         try {
@@ -2749,34 +2741,68 @@
                 }
                 if (!loadedCount) throw new Error('.ove 内の音声デコードに失敗しました。');
                 samplePitchCache.clear();
-                const vbId = 'ove_' + Date.now();
-                const themeColor = normalizeHexColor(chara.themeColor) || '#6366f1';
+                const vbId = (options.vbId && String(options.vbId).trim()) || ('ove_' + Date.now());
+                const themeColor = normalizeHexColor(chara.themeColor)
+                    || normalizeHexColor(options.themeColor)
+                    || '#6366f1';
                 let otoParams = Object.create(null);
                 if (otoText) { try { otoParams = alignOtoParamsToLyrics(parseUtauOtoIni(otoText), Object.keys(buffers)); } catch(e){} }
-                const defaultPitchMethod = normalizeBankPitchMethod(chara.pitchMethod || samplePitchMethod);
+                const defaultPitchMethod = normalizeBankPitchMethod(
+                    chara.pitchMethod || options.pitchMethod || samplePitchMethod
+                );
                 const imageUrl = image ? image.url : null;
                 this.voicebanks[vbId] = {
                     id: vbId, name, buffers, themeColor,
                     defaultPitchMethod,
                     otoParams, imageUrl,
-                    description: chara.description || '', author: chara.author || '', charaInfo: chara.raw || {}
+                    description: chara.description || '', author: chara.author || '',
+                    charaInfo: chara.raw || {},
+                    sourceType: 'ove',
+                    oveUrl: options.oveUrl || null
                 };
-                samplePitchMethod = defaultPitchMethod;
-                const pitchSel = document.getElementById('sample-pitch-method');
-                if (pitchSel) pitchSel.value = defaultPitchMethod;
-                applyThemeColor(themeColor);
+                const shouldSelect = options.select !== false;
+                if (shouldSelect) {
+                    samplePitchMethod = defaultPitchMethod;
+                    const pitchSel = document.getElementById('sample-pitch-method');
+                    if (pitchSel) pitchSel.value = defaultPitchMethod;
+                    applyThemeColor(themeColor);
+                    this.mode = vbId;
+                }
                 const modeSelect = document.getElementById('singer-mode');
                 if (modeSelect) {
-                    const opt = document.createElement('option');
-                    opt.value = vbId;
-                    opt.innerText = `\u2728 ${name} (OVE音源 / ${loadedCount}音素)`;
+                    let opt = Array.from(modeSelect.options).find(o => o.value === vbId);
+                    if (!opt) {
+                        opt = document.createElement('option');
+                        opt.value = vbId;
+                        modeSelect.appendChild(opt);
+                    }
+                    opt.innerText = `${name} (${loadedCount}音素)`;
                     opt.dataset.theme = themeColor;
-                    modeSelect.appendChild(opt); modeSelect.value = vbId; this.mode = vbId;
+                    if (shouldSelect) modeSelect.value = vbId;
                 }
                 return {
                     vbId, loadedCount, name, themeColor, imageUrl,
-                    description: chara.description || '', author: chara.author || ''
+                    description: chara.description || '', author: chara.author || '',
+                    sourceType: 'ove', defaultPitchMethod
                 };
+            }
+
+            /** Resolve .ove URL from VOICEBANKS entry (oveUrl preferred; otoUrl ending in .ove/.zip also accepted). */
+            getOveUrlFromConfig(data) {
+                if (!data || typeof data !== 'object') return null;
+                const candidates = [
+                    data.oveUrl, data.oveURL, data.ove, data.OveUrl,
+                    data.packageUrl, data.packageURL, data.ove_url
+                ];
+                for (const c of candidates) {
+                    if (typeof c === 'string' && /^https?:\/\//i.test(c.trim())) return c.trim();
+                }
+                // Fallback: someone put the .ove path in otoUrl by mistake
+                const oto = data.otoUrl || data.oto || '';
+                if (typeof oto === 'string' && /^https?:\/\//i.test(oto.trim()) && /\.(ove|zip)(\?|$)/i.test(oto)) {
+                    return oto.trim();
+                }
+                return null;
             }
 
             /**
@@ -2847,23 +2873,55 @@
                         if (statusEl) {
                             statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-cyan-500"></i> ${entry.name} をロード中...`;
                         }
-                        const result = await this.registerCustomVoicebank(entry, { select: false });
+                        let result;
+                        const oveUrlRaw = this.getOveUrlFromConfig(entry);
+                        if (oveUrlRaw) {
+                            const oveUrl = convertToRawGithubUrl(oveUrlRaw);
+                            if (statusEl) {
+                                statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-cyan-500"></i> ${entry.name} (.ove取得中)...`;
+                            }
+                            const res = await fetch(oveUrl);
+                            if (!res.ok) throw new Error('.ove の取得に失敗: HTTP ' + res.status);
+                            const ab = await res.arrayBuffer();
+                            if (statusEl) {
+                                statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-cyan-500"></i> ${entry.name} (解凍・デコード中)...`;
+                            }
+                            result = await this.registerOveVoicebank(entry.name, ab, {
+                                vbId: vbId,
+                                select: false,
+                                themeColor: entry.themeColor,
+                                pitchMethod: entry.pitchMethod,
+                                name: entry.name,
+                                oveUrl: oveUrlRaw
+                            });
+                        } else {
+                            result = await this.registerCustomVoicebank(entry, { select: false });
+                        }
+                        if (result.vbId !== vbId && this.voicebanks[result.vbId]) {
+                            this.voicebanks[vbId] = this.voicebanks[result.vbId];
+                            this.voicebanks[vbId].id = vbId;
+                            if (result.vbId !== vbId) delete this.voicebanks[result.vbId];
+                            result.vbId = vbId;
+                        }
                         const modeSelect = document.getElementById('singer-mode');
                         if (modeSelect) {
-                            const opt = Array.from(modeSelect.options).find(o => o.value === result.vbId);
-                            if (opt) opt.innerText = `${result.name} (${result.loadedCount}音素)`;
+                            const opt = Array.from(modeSelect.options).find(o => o.value === vbId || o.value === result.vbId);
+                            if (opt) {
+                                opt.value = vbId;
+                                opt.innerText = `${result.name} (${result.loadedCount}音素)`;
+                                if (result.themeColor) opt.dataset.theme = result.themeColor;
+                            }
                         }
                         if (statusEl) {
-                            const vb = this.voicebanks[result.vbId];
+                            const vb = this.voicebanks[vbId];
                             const otoN = vb && vb.otoParams ? Object.keys(vb.otoParams).length : 0;
                             const otoHint = otoN > 0 ? ` · UTAU oto ${otoN}` : '';
-                            statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> ${result.name} (${result.loadedCount}音素${otoHint})`;
+                            const kind = oveUrlRaw ? ' · OVE' : '';
+                            statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> ${result.name} (${result.loadedCount}音素${kind}${otoHint})`;
                         }
                         console.log('Voicebank loaded on demand:', result.name, result.loadedCount,
-                            this.voicebanks[result.vbId] && this.voicebanks[result.vbId].otoParams
-                                ? Object.keys(this.voicebanks[result.vbId].otoParams).length + ' UTAU aliases'
-                                : 'no UTAU oto');
-                        return this.voicebanks[result.vbId];
+                            oveUrlRaw ? 'OVE' : 'oto+u');
+                        return this.voicebanks[vbId];
                     } catch (err) {
                         console.error('Failed to load voicebank', entry.name, err);
                         if (statusEl) {
