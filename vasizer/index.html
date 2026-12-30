@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Vasizer</title>
+    <title>Evab</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
@@ -683,7 +683,7 @@
                 <i class="fa-solid fa-music text-sm"></i>
             </div>
             <div class="flex flex-col">
-                <span class="font-logo font-extrabold tracking-wider logo-text text-base leading-none">Vasizer</span>
+                <span class="font-logo font-extrabold tracking-wider logo-text text-base leading-none">Evab</span>
                 <span class="text-[9px] font-medium tracking-widest uppercase" style="color: var(--text-muted)">atsugiri vocabot</span>
             </div>
         </div>
@@ -722,9 +722,9 @@
                     <label class="block font-medium mb-1.5" style="color: var(--text-secondary)">音程変更方式</label>
                     <select id="sample-pitch-method" class="sidebar-select">
                         <option value="rate">pitch（透久音ネコ向け）</option>
-                        <option value="psola">PSOLA（低性能機器向け）</option>
-                        <option value="signalsmith">Signalsmith Stretch（推奨）</option>
-                        <option value="world">WORLD（試験的・不安定）</option>
+                        <option value="psola">PSOLA（軽量版）</option>
+                        <option value="signalsmith">Signalsmith Stretch（安定版）</option>
+                        <option value="world">WORLD（不安定）</option>
                         <option value="formant-pitch">フォルマント（代替）</option>
                     </select>
                 </div>
@@ -1072,7 +1072,63 @@
         </div>
     </div>
 
-    <script>
+    
+<script>
+// ===== Voicebank IndexedDB cache (installed before main script) =====
+(function(){
+const DB='evab-voicebank-cache',VER=1;
+let dbPromise=null,bypass=false;
+try{bypass=sessionStorage.getItem('evab-vb-bypass')==='1';
+ if(bypass)sessionStorage.removeItem('evab-vb-bypass');}catch(e){}
+function openDB(){if(dbPromise)return dbPromise;
+ dbPromise=new Promise((resolve,reject)=>{
+  if(!window.indexedDB)return reject(new Error('no idb'));
+  const req=indexedDB.open(DB,VER);
+  req.onupgradeneeded=()=>{const db=req.result;
+   if(!db.objectStoreNames.contains('responses'))db.createObjectStore('responses',{keyPath:'url'});
+   if(!db.objectStoreNames.contains('files'))db.createObjectStore('files',{keyPath:'name'});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+ return dbPromise;}
+function tx(store,mode,fn){return openDB().then(db=>new Promise((resolve,reject)=>{
+ const tr=db.transaction(store,mode),os=tr.objectStore(store);
+ const req=fn(os);let result;
+ if(req)req.onsuccess=()=>{result=req.result;};
+ tr.oncomplete=()=>resolve(result);tr.onerror=()=>reject(tr.error);}));}
+const api={hits:0,misses:0,bypass,
+ get(url){return tx('responses','readonly',os=>os.get(url)).catch(()=>null);},
+ put(rec){return tx('responses','readwrite',os=>os.put(rec)).catch(()=>{});},
+ putFile(rec){return tx('files','readwrite',os=>os.put(rec)).catch(()=>{});},
+ getFiles(){return tx('files','readonly',os=>os.getAll()).then(r=>r||[]).catch(()=>[]);},
+ async stats(){const all=await tx('responses','readonly',os=>os.getAll()).catch(()=>[]);
+  const files=await api.getFiles();
+  const size=(all||[]).reduce((a,r)=>a+(r.size||0),0)+files.reduce((a,r)=>a+(r.size||0),0);
+  return{count:(all||[]).length,files:files.length,size};},
+ async clear(){await tx('responses','readwrite',os=>os.clear()).catch(()=>{});
+  await tx('files','readwrite',os=>os.clear()).catch(()=>{});}};
+window.__evabVbCache=api;
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+function cacheable(url){try{const u=decodeURIComponent(url);
+ return /\.(ove|zip|vao|0vb|ini|txt|json)(\?|&|#|$)/i.test(u)||u.includes('neko.puter.site');}
+ catch(e){return false;}}
+const origFetch=window.fetch.bind(window);
+window.fetch=async function(input,init){
+ const url=typeof input==='string'?input:(input&&input.url)||String(input);
+ const method=((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+ if(method!=='GET'||!/^https?:/i.test(url)||!cacheable(url))return origFetch(input,init);
+ if(!bypass){const hit=await api.get(url);
+  if(hit&&hit.buf){api.hits++;
+   return new Response(hit.buf.slice(0),{status:200,
+    headers:{'Content-Type':hit.type||'application/octet-stream','X-Evab-Cache':'hit'}});}}
+ api.misses++;
+ const res=await origFetch(input,init);
+ if(res.ok){const buf=await res.arrayBuffer();
+  await api.put({url,buf,type:res.headers.get('content-type')||'',size:buf.byteLength,savedAt:Date.now()});
+  return new Response(buf.slice(0),{status:res.status,
+   headers:{'Content-Type':res.headers.get('content-type')||'application/octet-stream'}});}
+ return res;};
+})();
+</script>
+<script>
         // Kana to Phoneme map
         const KANA_MAP = {
             'あ': { c: '', v: 'あ' }, 'い': { c: '', v: 'い' }, 'う': { c: '', v: 'う' }, 'え': { c: '', v: 'え' }, 'お': { c: '', v: 'お' },
@@ -3729,7 +3785,7 @@
 
         // Default per-note params helper
         function defaultNoteParams() {
-            return { volume: 1.0, vibrato: -1, reverb: -1, pitchOffset: 0, pitchCents: 0, pitchMethod: '' };
+            return { volume: 1.0, vibrato: -1, reverb: -1, pitchOffset: 0, pitchCents: 0, pitchMethod: '', dynamics: '', falsetto: false, accent: false, staccato: false, slur: false, breath: false, devoice: false };
         }
 
         function normalizeNote(n) {
@@ -3744,7 +3800,10 @@
                 reverb: typeof n.reverb === 'number' ? n.reverb : -1,
                 pitchOffset: typeof n.pitchOffset === 'number' ? n.pitchOffset : 0,
                 pitchCents: typeof n.pitchCents === 'number' ? n.pitchCents : 0,
-                pitchMethod: isValidPitchMethod(n.pitchMethod) ? n.pitchMethod : ''
+                pitchMethod: isValidPitchMethod(n.pitchMethod) ? n.pitchMethod : '',
+                dynamics: ['pp','p','mp','mf','f','ff'].includes(n.dynamics) ? n.dynamics : '',
+                falsetto: !!n.falsetto, accent: !!n.accent, staccato: !!n.staccato,
+                slur: !!n.slur, breath: !!n.breath, devoice: !!n.devoice
             };
         }
 
@@ -3770,6 +3829,8 @@
                 { id: 4, startTick: 12, pitch: 65, durationTicks: 4, lyric: 'た', volume: 1, vibrato: -1, reverb: -1, pitchOffset: 0, pitchCents: 0, pitchMethod: '' }
             ],
             bpm: 120,
+            globalTune: { sweet: 0, powerful: 0, tune: 70, via: 50, vif: 5.5, alp: 0, hus: 0 },
+            paramCurves: { TMG: [], VOL: [], PIT: [], VIB: [], ALP: [], HUS: [] },
             isPlaying: false,
             currentTick: 0,
             playbackStartTick: 0,
@@ -3972,7 +4033,7 @@
         const MIN_MIDI = 36;
         const MAX_MIDI = 84;
         const KEY_HEIGHT = 28;
-        const GRID_STEP_PX = 22;
+        let GRID_STEP_PX = 22;
 
         let gridCanvas, gridCtx, rulerCanvas, rulerCtx, pianoKeysContainer;
 
@@ -4167,6 +4228,15 @@
                 gridCtx.stroke();
             }
 
+            if (GRID_STEP_PX >= 36) {
+                gridCtx.strokeStyle = gridLine; gridCtx.globalAlpha = 0.45; gridCtx.lineWidth = 1;
+                for (let t = visTickStart; t <= visTickEnd; t++) for (let s = 1; s < 4; s++) {
+                    const x = (t + s / 4) * GRID_STEP_PX;
+                    gridCtx.beginPath(); gridCtx.moveTo(x, rowStart * KEY_HEIGHT);
+                    gridCtx.lineTo(x, rowEnd * KEY_HEIGHT); gridCtx.stroke();
+                }
+                gridCtx.globalAlpha = 1;
+            }
             // Draw Notes — only those overlapping the viewport
             ensureNotesSorted();
             for (let i = 0; i < state.notes.length; i++) {
@@ -5578,7 +5648,9 @@
                     naturalizeStrength: synth.params.naturalizeStrength,
                     animeStyle: synth.params.animeStyle,
                     animeStyleStrength: synth.params.animeStyleStrength,
-                    notes: state.notes
+                    notes: state.notes,
+                    globalTune: state.globalTune,
+                    paramCurves: state.paramCurves
                 };
 
                 const jsonStr = JSON.stringify(projectData, null, 2);
@@ -5609,7 +5681,10 @@
                             return;
                         }
 
-                        state.notes = data.notes.map(normalizeNote);
+state.notes = data.notes.map(normalizeNote);
+                        if (data.globalTune) state.globalTune = { ...state.globalTune, ...data.globalTune };
+                        if (data.paramCurves) state.paramCurves = { TMG: [], VOL: [], PIT: [], VIB: [], ALP: [], HUS: [], ...data.paramCurves };
+                        if (window.__evabTuneRefresh) window.__evabTuneRefresh();
                         markNotesDirty();
                         state.history = [cloneNotes(state.notes)];
                         state.historyIndex = 0;
@@ -5875,5 +5950,506 @@
             }
         };
     </script>
+
+<style>
+#tune-lane{display:flex;border-top:1px solid var(--border);background:var(--bg-panel);color:var(--text-primary);flex-shrink:0}
+#tune-lane-side{width:3rem;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:4px}
+@media(min-width:768px){#tune-lane-side{width:4rem}}
+.tune-btn{font-size:10px;font-weight:700;padding:2px 0;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text-secondary);cursor:pointer}
+.tune-btn.on{background:var(--text-primary);color:var(--bg-base)}
+#tune-lane-scroll{flex:1;overflow:hidden;position:relative}
+#tune-lane-canvas{display:block;cursor:crosshair;touch-action:none}
+#tune-lane-val{font-size:9px;text-align:center;color:var(--text-muted);font-family:monospace}
+.tune-check{display:flex;align-items:center;gap:3px;font-size:10px;color:var(--text-secondary);cursor:pointer}
+</style>
+<script>
+(function(){
+const DEFS={TMG:{min:-100,max:100,def:0,unit:'ms'},VOL:{min:0,max:150,def:100,unit:'%'},PIT:{min:-200,max:200,def:0,unit:'¢'},VIB:{min:0,max:100,def:0,unit:'%'},ALP:{min:-100,max:100,def:0,unit:''},HUS:{min:0,max:100,def:0,unit:'%'}};
+let cur='PIT';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function sample(name,tick){const pts=state.paramCurves[name]||[];if(!pts.length)return null;
+ if(tick<=pts[0].tick)return pts[0].value; if(tick>=pts[pts.length-1].tick)return pts[pts.length-1].value;
+ for(let i=1;i<pts.length;i++){if(tick<=pts[i].tick){const a=pts[i-1],b=pts[i];const r=(tick-a.tick)/Math.max(1e-6,b.tick-a.tick);return a.value+(b.value-a.value)*r;}}return pts[pts.length-1].value;}
+// ---- makeNoteParams wrap: attach tune info, kill built-in vibrato (ours replaces it) ----
+const origMake=makeNoteParams;
+makeNoteParams=function(note,allNotes,engine){
+ const params=origMake(note,allNotes,engine);
+ const sorted=allNotes.slice().sort((a,b)=>a.startTick-b.startTick);const idx=sorted.findIndex(n=>n.id===note.id);
+ const prev=idx>0?sorted[idx-1]:null;
+ if(note.slur&&prev)params.glideFromMidi=(prev.pitch||60)+(prev.pitchOffset||0)+((prev.pitchCents||0)/100);
+ params.tune={startTick:note.startTick,noteVib:params.vibrato,
+  dynamics:note.dynamics||'',falsetto:!!note.falsetto,accent:!!note.accent,staccato:!!note.staccato,
+  breath:!!note.breath||note.lyric==='br',devoice:!!note.devoice||/['’]$/.test(note.lyric||''),
+  global:{...state.globalTune}};
+ params.vibrato=0;
+ return params;};
+// ---- audio application ----
+function noiseBuffer(ctx){if(ctx.__evabNoise)return ctx.__evabNoise;const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;ctx.__evabNoise=b;return b;}
+function applyTune(engine,startTime,durationSec,np,callOrig){
+ if(!np||!np.tune||!engine.ctx||!engine.masterGain)return callOrig(startTime,durationSec);
+ const ctx=engine.ctx,g=np.tune.global;
+ const tmg=sample('TMG',np.tune.startTick);
+ let now=startTime!==null&&startTime!==undefined?startTime:ctx.currentTime;
+ if(tmg!==null)now+=tmg/1000;
+ if(startTime===null||startTime===undefined)now=Math.max(ctx.currentTime,now);
+ let dur=durationSec; if(np.tune.staccato)dur*=0.55;
+ const spt=(60/state.bpm)/4, durTicks=Math.max(0.25,dur/spt), N=16;
+ const at=i=>now+dur*i/N, tickAt=i=>np.tune.startTick+durTicks*i/N;
+ const dyn={pp:.55,p:.75,mp:.9,mf:1,f:1.15,ff:1.35}[np.tune.dynamics]||1;
+ const dynAlp={pp:18,p:10,mp:4,mf:0,f:-8,ff:-16}[np.tune.dynamics]||0;
+ let volBase=dyn*(1+g.powerful/250-g.sweet/400)*(np.tune.falsetto?.85:1)*(np.tune.devoice?.35:1);
+ const input=ctx.createGain(),low=ctx.createBiquadFilter(),high=ctx.createBiquadFilter();
+ low.type='lowshelf';low.frequency.value=400;high.type='highshelf';high.frequency.value=3500;
+ input.connect(low);low.connect(high);high.connect(engine.masterGain);
+ for(let i=0;i<=N;i++){const v=sample('VOL',tickAt(i));let gv=volBase*(v===null?1:v/100);
+   if(np.tune.accent)gv*=1+0.35*Math.exp(-(at(i)-now)/0.07);
+   input.gain.setValueAtTime(Math.max(0,gv),at(i));
+   const a=clamp(g.alp+dynAlp+g.sweet*0.35-g.powerful*0.25+(np.tune.falsetto?45:0)+(sample('ALP',tickAt(i))||0),-130,130);
+   low.gain.setValueAtTime(-a*0.09,at(i));high.gain.setValueAtTime(a*0.11,at(i));}
+ // capture sources created synchronously by the original call
+ const sources=[];const oOsc=ctx.createOscillator.bind(ctx),oBuf=ctx.createBufferSource.bind(ctx);
+ ctx.createOscillator=()=>{const o=oOsc();sources.push(o);return o;};
+ ctx.createBufferSource=()=>{const o=oBuf();sources.push(o);return o;};
+ const realMaster=engine.masterGain;engine.masterGain=input;
+ let ret;try{ret=callOrig(now,dur);}finally{engine.masterGain=realMaster;ctx.createOscillator=oOsc;ctx.createBufferSource=oBuf;}
+ const targets=sources.filter(s=>s.detune&&!(s.frequency&&s.frequency.value<20));
+ // PIT curve + TUNE drift
+ const drift=(100-g.tune)/100*28, seed=np.tune.startTick*1.7;
+ targets.forEach(s=>{for(let i=0;i<=N;i++){const pit=sample('PIT',tickAt(i))||0;
+   const d=drift*Math.sin(seed+i/N*4.2)*(i/N);
+   try{s.detune.setValueAtTime(pit+d,at(i));}catch(e){}}});
+ // VIB: own LFO on detune
+ const vibCurve=sample('VIB',np.tune.startTick+durTicks/2);
+ const baseVib=(typeof np.tune.noteVib==='number'&&np.tune.noteVib>=0)?np.tune.noteVib:engine.params.vibrato;
+ const depth=vibCurve!==null?vibCurve*0.9*(g.via/50):baseVib*220*(g.via/50);
+ if(depth>1&&targets.length){const lfo=oOsc(),lg=ctx.createGain();lfo.frequency.value=g.vif;
+   const onset=now+Math.min(dur*0.35,0.18);
+   lg.gain.setValueAtTime(0,now);lg.gain.setValueAtTime(0,onset);
+   lg.gain.linearRampToValueAtTime(depth,Math.min(now+dur,onset+0.22));
+   lfo.connect(lg);targets.forEach(s=>{try{lg.connect(s.detune);}catch(e){}});
+   lfo.start(now);lfo.stop(now+dur+0.1);engine.activeNodes.push(lfo);}
+ // HUS noise + breath
+ const husAt=i=>clamp(g.hus+g.sweet*0.3+(np.tune.falsetto?20:0)+(np.tune.devoice?55:0)+(sample('HUS',tickAt(i))||0),0,160);
+ if(husAt(8)>1||np.tune.breath){const src=oBuf();src.buffer=noiseBuffer(ctx);src.loop=true;
+   const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=6200;bp.Q.value=0.7;
+   const ng=ctx.createGain();src.connect(bp);bp.connect(ng);ng.connect(input);
+   const bStart=np.tune.breath?Math.max(0,now-0.14):now;
+   if(np.tune.breath){ng.gain.setValueAtTime(0,bStart);ng.gain.linearRampToValueAtTime(0.16,now-0.02);}
+   for(let i=0;i<=N;i++)ng.gain.setValueAtTime(husAt(i)/100*0.10*volBase,at(i));
+   ng.gain.linearRampToValueAtTime(0,now+dur);
+   src.start(bStart);src.stop(now+dur+0.05);engine.activeNodes.push(src);}
+ return ret;}
+const proto=VocaloidSynthEngine.prototype,origPlay=proto.playNote,origLeg=proto.playLegatoGroup;
+proto.playNote=function(midi,dur,lyric,start,origLyric,np){
+ return applyTune(this,start,dur,np,(s,d)=>origPlay.call(this,midi,d,lyric,s,origLyric,np));};
+proto.playLegatoGroup=function(lyric,dur,start,segs,np,origLyric){
+ return applyTune(this,start,dur,np,(s,d)=>origLeg.call(this,lyric,d,s,segs,np,origLyric));};
+// ---- global sliders in sidebar (after reverb) ----
+const GDEFS=[['sweet','Sweet',0,100],['powerful','Powerful',0,100],['tune','TUNE ピッチ精度',0,100],['via','VIA ビブラート幅',0,100],['vif','VIF ビブラート速さ',3,8],['alp','ALP 声質',-100,100],['hus','HUS ハスキー',0,100]];
+const revField=document.getElementById('param-reverb')?.closest('.sidebar-field');
+const gWrap=document.createElement('div');
+gWrap.innerHTML='<p class="sidebar-section-label" style="margin-top:.25rem">調声（トラック全体）</p>'+GDEFS.map(([k,label,min,max])=>
+ `<div class="sidebar-field"><div class="param-row"><label>${label}</label><span class="param-val" id="gval-${k}"></span></div>
+  <input id="gparam-${k}" type="range" min="${min}" max="${max}" step="${k==='vif'?0.1:1}" class="w-full cursor-pointer"></div>`).join('');
+if(revField)revField.after(gWrap);
+function syncGlobal(){GDEFS.forEach(([k])=>{const el=document.getElementById('gparam-'+k),v=document.getElementById('gval-'+k);
+ if(el)el.value=state.globalTune[k];if(v)v.innerText=k==='vif'?Number(state.globalTune[k]).toFixed(1)+'Hz':Math.round(state.globalTune[k]);});}
+GDEFS.forEach(([k])=>document.getElementById('gparam-'+k)?.addEventListener('input',e=>{state.globalTune[k]=parseFloat(e.target.value);syncGlobal();}));
+// ---- note modal symbols ----
+const methodEl=document.getElementById('modal-param-pitch-method')?.closest('.note-param');
+const sym=document.createElement('div');sym.className='note-param note-param-full';
+sym.innerHTML=`<label class="text-[10px] font-medium" style="color:var(--text-muted)">記号</label>
+ <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px">
+ <select id="modal-dynamics" class="rounded-md px-1 py-0.5 text-[11px]" style="background:var(--bg-muted);border:1px solid var(--border);color:var(--text-primary)">
+ <option value="">強弱なし</option>${['pp','p','mp','mf','f','ff'].map(d=>`<option>${d}</option>`).join('')}</select>
+ ${[['falsetto','裏声'],['accent','アクセント'],['staccato','スタッカート'],['slur','スラー'],['breath','ブレス'],['devoice','母音脱落']].map(([k,l])=>`<label class="tune-check"><input type="checkbox" id="modal-sym-${k}">${l}</label>`).join('')}
+ </div>`;
+if(methodEl)methodEl.after(sym);
+function targetNotes(){const ids=state.selectedNoteIds;let ns=state.notes.filter(n=>ids.has(n.id));
+ if(!ns.length&&state.selectedNoteForModal)ns=[state.selectedNoteForModal];return ns;}
+function syncSymbols(){const n=state.selectedNoteForModal;if(!n)return;
+ document.getElementById('modal-dynamics').value=n.dynamics||'';
+ ['falsetto','accent','staccato','slur','breath','devoice'].forEach(k=>document.getElementById('modal-sym-'+k).checked=!!n[k]);}
+document.getElementById('modal-dynamics').addEventListener('change',e=>{targetNotes().forEach(n=>n.dynamics=e.target.value);pushHistory();});
+['falsetto','accent','staccato','slur','breath','devoice'].forEach(k=>
+ document.getElementById('modal-sym-'+k).addEventListener('change',e=>{targetNotes().forEach(n=>n[k]=e.target.checked);pushHistory();requestDraw();}));
+const origOpen=openNoteModal;openNoteModal=function(n){origOpen(n);syncSymbols();};
+// ---- parameter lane + zoom (piano roll linked) ----
+const main=document.querySelector('main');
+const lane=document.createElement('div');lane.id='tune-lane';lane.style.flexDirection='column';
+lane.innerHTML=`
+ <div id="tune-head" style="display:flex;align-items:center;gap:4px;padding:4px 6px;border-bottom:1px solid var(--border);flex-wrap:wrap">
+  ${Object.keys(DEFS).map(k=>`<button class="tune-btn${k===cur?' on':''}" data-p="${k}" style="padding:2px 8px">${k}</button>`).join('')}
+  <span style="width:8px"></span>
+  ${[['pen','ペン'],['line','直線'],['smooth','ならす'],['erase','消しゴム']].map(([k,l])=>`<button class="tune-btn${k==='pen'?' on':''}" data-tool="${k}" style="padding:2px 8px">${l}</button>`).join('')}
+  <select id="tune-snap" title="スナップ" style="font-size:10px;background:var(--bg-muted);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:2px">
+   <option value="auto">スナップ:自動</option><option value="1">16分</option><option value="0.5">32分</option>
+   <option value="0.25">64分</option><option value="0.125">128分</option><option value="0.0625">256分</option><option value="0">なし</option></select>
+  <span style="flex:1"></span>
+  <span id="tune-lane-val" style="min-width:74px;text-align:right">—</span>
+  <button class="tune-btn" id="zoom-out" style="padding:2px 8px" title="縮小 (Ctrl+ホイール)">−</button>
+  <button class="tune-btn" id="zoom-label" style="padding:2px 6px;min-width:52px" title="クリックで100%">100%</button>
+  <button class="tune-btn" id="zoom-in" style="padding:2px 8px" title="拡大 (Ctrl+ホイール)">＋</button>
+  <button class="tune-btn" id="zoom-fit" style="padding:2px 8px" title="全体表示">全体</button>
+  <button class="tune-btn" id="tune-hide" style="padding:2px 8px" title="パラメータレーンを隠す">隠す ▾</button>
+  <button class="tune-btn" id="tune-clear" style="padding:2px 8px">消去</button>
+ </div>
+ <div id="tune-body" style="display:flex">
+  <div id="tune-lane-side" style="justify-content:center"><div id="tune-side-label" style="font-size:11px;font-weight:800;text-align:center">${cur}</div>
+   <div style="font-size:8px;text-align:center;color:var(--text-muted)" id="tune-side-range"></div></div>
+  <div id="tune-lane-scroll"><canvas id="tune-lane-canvas"></canvas></div>
+ </div>`;
+main.appendChild(lane);
+const canvas=document.getElementById('tune-lane-canvas'),cctx=canvas.getContext('2d');
+const gridWrap=document.getElementById('grid-scroll-wrapper');
+let laneH=118,tool='pen',linePreview=null;
+const snapStep=()=>{const v=document.getElementById('tune-snap').value;
+ if(v!=='auto')return parseFloat(v);
+ return GRID_STEP_PX>=64?0.0625:GRID_STEP_PX>=36?0.125:GRID_STEP_PX>=16?0.25:0.5;};
+function drawLane(){const box=document.getElementById('tune-lane-scroll');
+ const W=Math.max(50,box.clientWidth);if(canvas.width!==W)canvas.width=W;
+ if(canvas.height!==laneH)canvas.height=laneH;
+ const H=laneH,d=DEFS[cur],dark=document.documentElement.classList.contains('dark');
+ const off=gridWrap.scrollLeft,px=GRID_STEP_PX,X=tick=>tick*px-off;
+ cctx.clearRect(0,0,W,H);cctx.fillStyle=dark?'#141416':'#fafafa';cctx.fillRect(0,0,W,H);
+ const y=v=>H-8-(v-d.min)/(d.max-d.min)*(H-16);
+ const t0=Math.max(0,Math.floor(off/px)-1),t1=Math.min(state.totalTicks,Math.ceil((off+W)/px)+1);
+ cctx.strokeStyle=dark?'#27272a':'#e4e4e7';cctx.beginPath();
+ for(let t=t0;t<=t1;t++){cctx.moveTo(X(t),0);cctx.lineTo(X(t),H);}cctx.stroke();
+ if(px>=36){cctx.globalAlpha=.4;cctx.beginPath();
+  for(let t=t0;t<=t1;t++)for(let s=1;s<4;s++){cctx.moveTo(X(t+s/4),0);cctx.lineTo(X(t+s/4),H);}
+  cctx.stroke();cctx.globalAlpha=1;}
+ cctx.strokeStyle=dark?'#3f3f46':'#d4d4d8';cctx.beginPath();
+ for(let t=t0;t<=t1;t++)if(t%4===0){cctx.moveTo(X(t),0);cctx.lineTo(X(t),H);}cctx.stroke();
+ cctx.strokeStyle=dark?'#52525b':'#a1a1aa';cctx.setLineDash([4,4]);cctx.beginPath();
+ cctx.moveTo(0,y(d.def));cctx.lineTo(W,y(d.def));cctx.stroke();cctx.setLineDash([]);
+ cctx.fillStyle=dark?'rgba(255,255,255,.14)':'rgba(0,0,0,.10)';
+ state.notes.forEach(n=>{if(n.startTick+n.durationTicks<t0||n.startTick>t1)return;
+  cctx.fillRect(X(n.startTick),H-14,n.durationTicks*px-1,8);});
+ const step=Math.max(0.02,2/px);
+ cctx.strokeStyle=dark?'#f4f4f5':'#18181b';cctx.lineWidth=2;cctx.beginPath();
+ for(let x=t0;x<=t1;x+=step){const v=sample(cur,x);const vv=v===null?d.def:v;
+  x===t0?cctx.moveTo(X(x),y(vv)):cctx.lineTo(X(x),y(vv));}cctx.stroke();cctx.lineWidth=1;
+ cctx.fillStyle=dark?'#fff':'#000';
+ state.paramCurves[cur].forEach(p=>{if(p.tick<t0||p.tick>t1)return;
+  cctx.beginPath();cctx.arc(X(p.tick),y(p.value),px>=36?3.5:2.5,0,7);cctx.fill();});
+ if(linePreview){cctx.strokeStyle=dark?'#a1a1aa':'#52525b';cctx.setLineDash([5,4]);cctx.beginPath();
+  cctx.moveTo(X(linePreview.a.tick),y(linePreview.a.value));
+  cctx.lineTo(X(linePreview.b.tick),y(linePreview.b.value));cctx.stroke();cctx.setLineDash([]);}
+ if(state.isPlaying){cctx.strokeStyle=dark?'#fff':'#000';cctx.beginPath();
+  cctx.moveTo(X(state.currentTick),0);cctx.lineTo(X(state.currentTick),H);cctx.stroke();}
+ document.getElementById('tune-side-label').innerText=cur;
+ document.getElementById('tune-side-range').innerText=d.max+DEFS[cur].unit+' / '+d.min+DEFS[cur].unit;}
+lane.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.p;
+ lane.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x===b));drawLane();}));
+lane.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;
+ lane.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));}));
+document.getElementById('tune-clear').addEventListener('click',()=>{state.paramCurves[cur]=[];drawLane();});
+let laneHidden=false;
+function setLaneHidden(h){laneHidden=h;
+ document.getElementById('tune-body').style.display=h?'none':'flex';
+ const b=document.getElementById('tune-hide');
+ b.innerText=h?'調声レーン ▴':'隠す ▾';b.title=h?'パラメータレーンを表示':'パラメータレーンを隠す';
+ try{localStorage.setItem('evab-lane-hidden',h?'1':'0');}catch(e){}
+ if(!h)drawLane();resizeCanvases();}
+document.getElementById('tune-hide').addEventListener('click',()=>setLaneHidden(!laneHidden));
+try{if(localStorage.getItem('evab-lane-hidden')==='1')setLaneHidden(true);}catch(e){}
+// ---- zoom ----
+function zoomLabel(){document.getElementById('zoom-label').innerText=Math.round(GRID_STEP_PX/22*100)+'%';}
+function setZoomX(newPx,anchorPx){newPx=clamp(newPx,5.5,110);
+ const anchor=anchorPx===undefined?gridWrap.clientWidth/2:anchorPx;
+ const tick=(gridWrap.scrollLeft+anchor)/GRID_STEP_PX;
+ GRID_STEP_PX=newPx;resizeCanvases();
+ gridWrap.scrollLeft=Math.max(0,tick*GRID_STEP_PX-anchor);
+ zoomLabel();drawLane();}
+document.getElementById('zoom-in').addEventListener('click',()=>setZoomX(GRID_STEP_PX*1.3));
+document.getElementById('zoom-out').addEventListener('click',()=>setZoomX(GRID_STEP_PX/1.3));
+document.getElementById('zoom-label').addEventListener('click',()=>setZoomX(22));
+document.getElementById('zoom-fit').addEventListener('click',()=>{
+ const end=Math.max(16,...state.notes.map(n=>n.startTick+n.durationTicks));
+ setZoomX((gridWrap.clientWidth-40)/end,0);gridWrap.scrollLeft=0;drawLane();});
+function wheelZoom(e){if(e.ctrlKey||e.metaKey){e.preventDefault();
+   const r=gridWrap.getBoundingClientRect();
+   setZoomX(GRID_STEP_PX*Math.exp(-e.deltaY*0.0016),clamp(e.clientX-r.left,0,gridWrap.clientWidth));}
+}
+gridWrap.addEventListener('wheel',wheelZoom,{passive:false});
+lane.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)wheelZoom(e);
+ else{e.preventDefault();gridWrap.scrollLeft+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;drawLane();}},{passive:false});
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;
+ if(e.key==='='||e.key==='+'){e.preventDefault();setZoomX(GRID_STEP_PX*1.3);}
+ else if(e.key==='-'){e.preventDefault();setZoomX(GRID_STEP_PX/1.3);}
+ else if(e.key==='0'){e.preventDefault();setZoomX(22);}});
+// pinch on lane
+const pointers=new Map();let pinchDist=0,pinchPx=22;
+canvas.addEventListener('pointerdown',e=>pointers.set(e.pointerId,{x:e.clientX,y:e.clientY}));
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){const[a,b]=[...pointers.values()];
+  const dist=Math.hypot(a.x-b.x,a.y-b.y);
+  if(!pinchDist){pinchDist=dist;pinchPx=GRID_STEP_PX;drawing=false;}
+  else{const r=gridWrap.getBoundingClientRect();
+   setZoomX(pinchPx*dist/pinchDist,clamp((a.x+b.x)/2-r.left,0,gridWrap.clientWidth));}}});
+['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev,e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDist=0;}));
+// ---- drawing ----
+let drawing=false,erasing=false,lastPt=null,lineStart=null,fineStart=null;
+function lanePoint(e){const r=canvas.getBoundingClientRect();const d=DEFS[cur];
+ let tick=clamp((gridWrap.scrollLeft+e.clientX-r.left)/GRID_STEP_PX,0,state.totalTicks);
+ const step=snapStep();if(step>0)tick=Math.round(tick/step)*step;
+ let value=clamp(d.max-(e.clientY-r.top-8)/(laneH-16)*(d.max-d.min),d.min,d.max);
+ if(e.shiftKey&&fineStart)value=clamp(fineStart.value+(value-fineStart.raw)*0.12,d.min,d.max);
+ return{tick:Math.round(tick*1000)/1000,value:Math.round(value*10)/10,raw:value};}
+function setPoint(tick,value){const pts=state.paramCurves[cur];const step=Math.max(snapStep(),0.0625);
+ const i=pts.findIndex(q=>Math.abs(q.tick-tick)<step*0.51);if(i>=0)pts.splice(i,1);
+ if(!erasing)pts.push({tick,value});}
+function strokeTo(p){const step=Math.max(snapStep(),0.0625);
+ const from=lastPt||p;const n=Math.max(1,Math.round(Math.abs(p.tick-from.tick)/step));
+ for(let i=0;i<=n;i++){const tick=from.tick+(p.tick-from.tick)*i/n;
+  const value=from.value+(p.value-from.value)*i/n;
+  setPoint(Math.round(tick/step)*step,Math.round(value*10)/10);}
+ state.paramCurves[cur].sort((a,b)=>a.tick-b.tick);lastPt=p;}
+function smoothAt(p){const pts=state.paramCurves[cur];const radius=Math.max(0.5,30/GRID_STEP_PX);
+ const near=pts.filter(q=>Math.abs(q.tick-p.tick)<=radius);
+ if(near.length<3)return;const vals=near.map(q=>q.value);
+ near.forEach((q,i)=>{const a=vals[Math.max(0,i-1)],b=vals[i],c=vals[Math.min(vals.length-1,i+1)];
+  q.value=Math.round((a+b*2+c)/4*10)/10;});}
+function showVal(p){document.getElementById('tune-lane-val').innerText=
+ cur+' '+p.value+DEFS[cur].unit+' @'+p.tick.toFixed(2);}
+canvas.addEventListener('pointerdown',e=>{if(pointers.size>1)return;
+ drawing=true;erasing=tool==='erase'||e.button===2;lastPt=null;
+ canvas.setPointerCapture(e.pointerId);const p=lanePoint(e);
+ fineStart={value:p.value,raw:p.raw};
+ if(tool==='line'&&!erasing){lineStart=p;linePreview={a:p,b:p};}
+ else if(tool==='smooth'&&!erasing)smoothAt(p);
+ else strokeTo(p);
+ showVal(p);drawLane();});
+canvas.addEventListener('pointermove',e=>{const p=lanePoint(e);showVal(p);
+ if(!drawing||pointers.size>1)return;
+ if(tool==='line'&&lineStart)linePreview={a:lineStart,b:p};
+ else if(tool==='smooth'&&!erasing)smoothAt(p);
+ else strokeTo(p);
+ drawLane();});
+canvas.addEventListener('pointerup',e=>{if(tool==='line'&&lineStart&&linePreview){
+  lastPt=lineStart;strokeTo(linePreview.b);lineStart=null;linePreview=null;}
+ drawing=false;lastPt=null;fineStart=null;drawLane();});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+gridWrap.addEventListener('scroll',drawLane);
+window.addEventListener('resize',drawLane);
+window.__evabTuneRefresh=()=>{syncGlobal();drawLane();};
+zoomLabel();
+syncGlobal();drawLane();setInterval(drawLane,400);
+})();
+</script>
+
+<style>
+#ai-tune-modal{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:80;display:none;align-items:center;justify-content:center}
+#ai-tune-box{background:var(--bg-panel);color:var(--text-primary);border:1px solid var(--border);border-radius:14px;padding:16px;width:min(92vw,360px);box-shadow:var(--shadow-soft)}
+#ai-tune-box select{width:100%;background:var(--bg-muted);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;padding:6px;font-size:13px}
+.ai-row{margin:10px 0}.ai-row label{font-size:11px;color:var(--text-secondary);display:block;margin-bottom:4px}
+.ai-checks{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-secondary)}
+.ai-btns{display:flex;gap:6px;margin-top:14px}
+.ai-btns button{flex:1;padding:8px 0;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font-weight:700;cursor:pointer;font-size:12px}
+.ai-btns button.main{background:var(--text-primary);color:var(--bg-base)}
+</style>
+<script>
+(function(){
+const STYLES={
+ natural:{label:'自然・人間らしく',sweet:25,powerful:10,tune:62,via:55,vif:5.4,alp:5,hus:12,scoop:55,fall:70,vib:65,swell:14,breath:1,falsetto:0,staccato:0,accent:.6},
+ anime:{label:'アニメ・元気',sweet:55,powerful:25,tune:82,via:45,vif:6.1,alp:28,hus:6,scoop:85,fall:45,vib:50,swell:10,breath:.6,falsetto:.5,staccato:.5,accent:1},
+ ballad:{label:'バラード・切ない',sweet:40,powerful:5,tune:55,via:70,vif:5.0,alp:12,hus:26,scoop:70,fall:110,vib:85,swell:22,breath:1,falsetto:.7,staccato:0,accent:.3},
+ powerful:{label:'パワフル・ロック',sweet:5,powerful:65,tune:78,via:60,vif:5.8,alp:-18,hus:18,scoop:40,fall:35,vib:70,swell:8,breath:.4,falsetto:0,staccato:.4,accent:1},
+ whisper:{label:'ウィスパー・儚い',sweet:65,powerful:0,tune:58,via:35,vif:4.8,alp:35,hus:48,scoop:60,fall:90,vib:35,swell:16,breath:1,falsetto:.8,staccato:0,accent:.2}
+};
+let seed=1,snapshot=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rnd(n){const x=Math.sin(seed*127.1+n*311.7)*43758.5453;return x-Math.floor(x);}
+const modal=document.createElement('div');modal.id='ai-tune-modal';
+modal.innerHTML=`<div id="ai-tune-box">
+ <div style="font-weight:800;font-size:15px">AI調声</div>
+ <div style="font-size:11px;color:var(--text-muted);margin-top:2px">旋律・フレーズ・音の長さを解析して、パラメータと記号を全部書きます</div>
+ <div class="ai-row"><label>スタイル</label><select id="ai-style">
+  ${Object.entries(STYLES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></div>
+ <div class="ai-row"><label>強さ <span id="ai-int-val">70%</span></label>
+  <input id="ai-int" type="range" min="10" max="150" value="70" style="width:100%"></div>
+ <div class="ai-row"><label>範囲</label><select id="ai-scope">
+  <option value="all">全体</option><option value="sel">選択中のノート</option></select></div>
+ <div class="ai-row ai-checks">
+  <label><input type="checkbox" id="ai-do-curves" checked> 手書きパラメータ</label>
+  <label><input type="checkbox" id="ai-do-symbols" checked> ノート記号・強弱</label>
+  <label><input type="checkbox" id="ai-do-global" checked> トラック全体</label>
+ </div>
+ <div class="ai-btns"><button id="ai-cancel">やめる</button>
+  <button id="ai-reroll">別案で</button><button id="ai-apply" class="main">調声する</button></div>
+ <div id="ai-status" style="font-size:11px;color:var(--text-muted);margin-top:8px;min-height:14px"></div>
+</div>`;
+document.body.appendChild(modal);
+const head=document.getElementById('tune-head');
+const aiBtn=document.createElement('button');aiBtn.className='tune-btn';aiBtn.style.padding='2px 10px';
+aiBtn.style.fontWeight='800';aiBtn.innerText='✦ AI調声';aiBtn.title='自動で全部調声する';
+head.insertBefore(aiBtn,head.firstChild);
+const undoBtn=document.createElement('button');undoBtn.className='tune-btn';undoBtn.style.padding='2px 8px';
+undoBtn.innerText='AI前へ';undoBtn.style.display='none';undoBtn.title='AI調声の前に戻す';
+aiBtn.after(undoBtn);
+aiBtn.addEventListener('click',()=>{modal.style.display='flex';
+ if(state.selectedNoteIds.size>1)document.getElementById('ai-scope').value='sel';});
+document.getElementById('ai-cancel').addEventListener('click',()=>modal.style.display='none');
+modal.addEventListener('click',e=>{if(e.target===modal)modal.style.display='none';});
+document.getElementById('ai-int').addEventListener('input',e=>
+ document.getElementById('ai-int-val').innerText=e.target.value+'%');
+undoBtn.addEventListener('click',()=>{if(!snapshot)return;
+ state.paramCurves=JSON.parse(snapshot.curves);state.globalTune=JSON.parse(snapshot.global);
+ const props=JSON.parse(snapshot.props);
+ state.notes.forEach(n=>{if(props[n.id])Object.assign(n,props[n.id]);});
+ snapshot=null;undoBtn.style.display='none';pushHistory();
+ if(window.__evabTuneRefresh)window.__evabTuneRefresh();requestDraw();});
+function takeSnapshot(){const props={};
+ state.notes.forEach(n=>props[n.id]={dynamics:n.dynamics,falsetto:n.falsetto,accent:n.accent,
+  staccato:n.staccato,slur:n.slur,breath:n.breath,devoice:n.devoice});
+ snapshot={curves:JSON.stringify(state.paramCurves),global:JSON.stringify(state.globalTune),props:JSON.stringify(props)};
+ undoBtn.style.display='';}
+function applyAI(){
+ const st=STYLES[document.getElementById('ai-style').value];
+ const inten=parseInt(document.getElementById('ai-int').value)/100;
+ const scope=document.getElementById('ai-scope').value;
+ const doCurves=document.getElementById('ai-do-curves').checked;
+ const doSymbols=document.getElementById('ai-do-symbols').checked;
+ const doGlobal=document.getElementById('ai-do-global').checked;
+ let notes=state.notes.slice().sort((a,b)=>a.startTick-b.startTick);
+ if(scope==='sel'&&state.selectedNoteIds.size)
+  notes=notes.filter(n=>state.selectedNoteIds.has(n.id));
+ notes=notes.filter(n=>n.lyric!=='っ');
+ if(!notes.length){document.getElementById('ai-status').innerText='対象のノートがないよ';return;}
+ takeSnapshot();
+ const t0=Math.min(...notes.map(n=>n.startTick));
+ const t1=Math.max(...notes.map(n=>n.startTick+n.durationTicks));
+ const pitches=notes.map(n=>n.pitch).sort((a,b)=>a-b);
+ const median=pitches[Math.floor(pitches.length/2)];
+ const hi=pitches[Math.floor(pitches.length*0.85)];
+ if(doGlobal)state.globalTune={sweet:st.sweet,powerful:st.powerful,tune:st.tune,
+  via:st.via,vif:st.vif,alp:st.alp,hus:st.hus};
+ if(doCurves)Object.keys(state.paramCurves).forEach(k=>{
+  state.paramCurves[k]=state.paramCurves[k].filter(p=>p.tick<t0||p.tick>t1);});
+ const put=(name,tick,value)=>{if(!doCurves)return;
+  state.paramCurves[name].push({tick:Math.round(tick*1000)/1000,value:Math.round(value*10)/10});};
+ // phrase splitting: gap > 1 tick or long rest lyric
+ const phrases=[];let curP=[notes[0]];
+ for(let i=1;i<notes.length;i++){const prev=notes[i-1],n=notes[i];
+  if(n.startTick-(prev.startTick+prev.durationTicks)>1){phrases.push(curP);curP=[n];}
+  else curP.push(n);}
+ phrases.push(curP);
+ let count=0;
+ phrases.forEach((phrase,pi)=>{
+  const pStart=phrase[0].startTick,pEnd=phrase[phrase.length-1].startTick+phrase[phrase.length-1].durationTicks;
+  phrase.forEach((n,i)=>{
+   const prev=i>0?phrase[i-1]:null,next=i<phrase.length-1?phrase[i+1]:null;
+   const s=n.startTick,e=s+n.durationTicks,dur=n.durationTicks;
+   const leap=prev?n.pitch-prev.pitch:0;
+   const rel=n.pitch-median, isFirst=i===0,isLast=i===phrase.length-1;
+   const jitter=(rnd(n.id+pi*97)-0.5)*2; // -1..1
+   // --- PIT: scoop / overshoot / fall ---
+   const scoop=(isFirst?st.scoop:Math.abs(leap)>=4?st.scoop*0.8:st.scoop*0.25)*inten;
+   put('PIT',s,-scoop*(0.8+rnd(n.id)*0.4));
+   put('PIT',s+Math.min(dur*0.35,1.2),Math.abs(leap)>=5?18*inten*jitter:4*inten*jitter);
+   if(isLast&&dur>=2){put('PIT',e-Math.min(dur*0.4,1.5),-st.fall*0.35*inten);
+    put('PIT',e,-st.fall*inten);}
+   else put('PIT',e,6*inten*jitter);
+   // --- VIB: long notes only, delayed onset ---
+   if(dur>=4){put('VIB',s,0);put('VIB',s+dur*0.35,st.vib*0.4*inten);
+    put('VIB',s+dur*0.7,st.vib*inten);put('VIB',e,st.vib*0.85*inten);}
+   else{put('VIB',s,0);put('VIB',e,dur>=3?st.vib*0.25*inten:0);}
+   // --- VOL: phrase arc + pitch height ---
+   const arc=phrase.length>1?Math.sin(Math.PI*i/(phrase.length-1)):0.5;
+   const vol=100+(arc-0.45)*st.swell*inten+rel*1.1*inten+(isLast?-9*inten:0);
+   put('VOL',s,clamp(vol-4*inten,40,145));
+   put('VOL',s+dur/2,clamp(vol,40,145));
+   put('VOL',e,clamp(vol-(isLast?10:2)*inten,40,145));
+   // --- ALP / HUS ---
+   put('ALP',s,clamp(rel*2.2*inten+(isLast?-8:4)*inten,-90,90));
+   put('ALP',e,clamp(rel*2.2*inten+(isLast?-14:0)*inten,-90,90));
+   put('HUS',s,clamp((isFirst?14:4)*inten*st.breath,0,90));
+   put('HUS',e,clamp((isLast?30:6)*inten*st.breath,0,90));
+   // --- TMG: lay back at phrase start, slight humanize ---
+   put('TMG',s,clamp((isFirst?16:0)*inten+jitter*7*inten,-60,60));
+   put('TMG',e,clamp(jitter*5*inten,-60,60));
+   // --- symbols & dynamics ---
+   if(doSymbols){
+    const dynScore=rel*0.16+arc*0.9+(st.powerful-st.sweet)/90;
+    n.dynamics=dynScore<-0.7?'pp':dynScore<-0.25?'p':dynScore<0.25?'mp':
+     dynScore<0.75?'mf':dynScore<1.25?'f':'ff';
+    n.accent=(isFirst&&pi>=0&&rnd(n.id+7)<st.accent)||Math.abs(leap)>=7;
+    n.breath=isFirst&&pi>0&&rnd(n.id+13)<st.breath;
+    n.falsetto=n.pitch>=hi+2&&dur>=2&&rnd(n.id+21)<st.falsetto;
+    n.staccato=dur<=1&&!!next&&rnd(n.id+31)<st.staccato;
+    n.slur=!!prev&&Math.abs(leap)<=2&&n.lyric!=='ー';
+    n.devoice=isLast&&dur<=1&&rnd(n.id+41)<0.35*st.breath;
+   }
+   count++;
+  });
+ });
+ Object.keys(state.paramCurves).forEach(k=>{
+  const seen=new Map();state.paramCurves[k].forEach(p=>seen.set(p.tick,p));
+  state.paramCurves[k]=[...seen.values()].sort((a,b)=>a.tick-b.tick);});
+ pushHistory();requestDraw();
+ if(window.__evabTuneRefresh)window.__evabTuneRefresh();
+ document.getElementById('ai-status').innerText=
+  count+'ノートを調声した（'+phrases.length+'フレーズ）。気に入らなければ「別案で」か「AI前へ」。';
+}
+document.getElementById('ai-apply').addEventListener('click',applyAI);
+document.getElementById('ai-reroll').addEventListener('click',()=>{seed++;applyAI();});
+})();
+</script>
+
+<script>
+(function(){
+const api=window.__evabVbCache;if(!api)return;
+const fmt=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
+// --- settings UI ---
+const vaoField=document.getElementById('vao-status-badge')?.closest('.sidebar-field');
+const box=document.createElement('div');box.className='sidebar-field';
+box.style.cssText='margin-top:0.75rem;padding:0.75rem;border:1px solid var(--border);border-radius:0.75rem;';
+box.innerHTML=`<label style="font-weight:700;font-size:12px;">音源キャッシュ (IndexedDB)</label>
+ <div id="vb-cache-status" style="font-size:10px;color:var(--text-muted);margin:0.35rem 0;">確認中…</div>
+ <div style="display:flex;gap:0.4rem;">
+  <button id="vb-cache-update" class="btn-tool font-semibold py-2 px-3 rounded-xl text-xs" style="flex:1;">更新して再取得</button>
+  <button id="vb-cache-clear" class="btn-tool font-semibold py-2 px-3 rounded-xl text-xs" style="flex:1;">キャッシュ削除</button>
+ </div>
+ <div style="font-size:10px;color:var(--text-muted);margin-top:0.35rem;">一度読んだ音源は次回からネットなしで起動します。音源を更新した時は「更新して再取得」を押してください。</div>`;
+if(vaoField)vaoField.after(box);
+async function refresh(){const s=await api.stats();const el=document.getElementById('vb-cache-status');
+ if(el)el.innerText=`保存済み: ネット音源 ${s.count}件 / 追加ファイル ${s.files}件 · 合計 ${fmt(s.size)}`+
+  (api.hits?` · 今回キャッシュから ${api.hits}件`:'');}
+refresh();setInterval(refresh,3000);
+document.getElementById('vb-cache-clear').addEventListener('click',async()=>{
+ await api.clear();refresh();alert('音源キャッシュを削除しました。次回読み込み時に再取得します。');});
+document.getElementById('vb-cache-update').addEventListener('click',()=>{
+ try{sessionStorage.setItem('evab-vb-bypass','1');}catch(e){}location.reload();});
+// --- remember file / URL added banks ---
+const fileInput=document.getElementById('input-vao-file');
+if(fileInput)fileInput.addEventListener('change',async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ const buf=await file.arrayBuffer();
+ await api.putFile({name:file.name,buf,size:buf.byteLength,savedAt:Date.now()});refresh();
+},true);
+const urlBtn=document.getElementById('btn-load-vao-url'),urlInput=document.getElementById('input-vao-url');
+if(urlBtn&&urlInput)urlBtn.addEventListener('click',async()=>{
+ const url=urlInput.value.trim();if(!url)return;
+ const name=decodeURIComponent(url.split('/').pop().split('?')[0])||'url-voicebank';
+ await api.putFile({name,url,size:0,savedAt:Date.now()});refresh();});
+// --- restore added banks (without stealing the current singer) ---
+(async()=>{const files=await api.getFiles();if(!files.length)return;
+ for(let i=0;i<60&&!synth.mode;i++)await new Promise(r=>setTimeout(r,500));
+ const prevMode=synth.mode,sel=document.getElementById('singer-mode');
+ for(const f of files){try{
+  let buf=f.buf;
+  if(!buf&&f.url){const res=await fetch(convertToRawGithubUrl(f.url));if(!res.ok)continue;buf=await res.arrayBuffer();}
+  if(!buf)continue;
+  const name=f.name.replace(/\.(vao|ove|zip|txt)$/i,'');
+  const u=new Uint8Array(buf);const isZip=u[0]===0x50&&u[1]===0x4B;
+  if(isZip||/\.(ove|zip)$/i.test(f.name))
+   await synth.registerOveVoicebank(name,buf.slice(0),{select:false});
+  else await synth.registerVaoVoicebank(name,decodeTextSmart(u));
+ }catch(e){console.warn('cached bank restore failed',f.name,e);}}
+ synth.mode=prevMode;if(sel)sel.value=prevMode;refresh();})();
+})();
+</script>
 </body>
 </html>
