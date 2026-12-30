@@ -684,7 +684,7 @@
             </div>
             <div class="flex flex-col">
                 <span class="font-logo font-extrabold tracking-wider logo-text text-base leading-none">Evab</span>
-                <span class="text-[9px] font-medium tracking-widest uppercase" style="color: var(--text-muted)">atsugiri vocabot</span>
+                <span class="text-[9px] font-medium tracking-widest uppercase" style="color: var(--text-muted)">atsugiri voice bank</span>
             </div>
         </div>
         <span id="voicebank-status" class="text-[10px] font-medium flex items-center gap-1" style="color: var(--text-muted)">
@@ -722,9 +722,9 @@
                     <label class="block font-medium mb-1.5" style="color: var(--text-secondary)">音程変更方式</label>
                     <select id="sample-pitch-method" class="sidebar-select">
                         <option value="rate">pitch（透久音ネコ向け）</option>
-                        <option value="psola">PSOLA（軽量版）</option>
-                        <option value="signalsmith">Signalsmith Stretch（安定版）</option>
-                        <option value="world">WORLD（不安定）</option>
+                        <option value="psola">PSOLA（低性能機器向け）</option>
+                        <option value="signalsmith">Signalsmith Stretch（推奨）</option>
+                        <option value="world">WORLD（試験的・不安定）</option>
                         <option value="formant-pitch">フォルマント（代替）</option>
                     </select>
                 </div>
@@ -6003,9 +6003,9 @@ function applyTune(engine,startTime,durationSec,np,callOrig){
  input.connect(low);low.connect(high);high.connect(engine.masterGain);
  for(let i=0;i<=N;i++){const v=sample('VOL',tickAt(i));let gv=volBase*(v===null?1:v/100);
    if(np.tune.accent)gv*=1+0.35*Math.exp(-(at(i)-now)/0.07);
-   input.gain.setValueAtTime(Math.max(0,gv),at(i));
+   input.gain.setValueAtTime(Number.isFinite(gv)?clamp(gv,0,2):1,at(i));
    const a=clamp(g.alp+dynAlp+g.sweet*0.35-g.powerful*0.25+(np.tune.falsetto?45:0)+(sample('ALP',tickAt(i))||0),-130,130);
-   low.gain.setValueAtTime(-a*0.09,at(i));high.gain.setValueAtTime(a*0.11,at(i));}
+   low.gain.setValueAtTime(clamp(-a*0.06,-6,6),at(i));high.gain.setValueAtTime(clamp(a*0.07,-6,6),at(i));}
  // capture sources created synchronously by the original call
  const sources=[];const oOsc=ctx.createOscillator.bind(ctx),oBuf=ctx.createBufferSource.bind(ctx);
  ctx.createOscillator=()=>{const o=oOsc();sources.push(o);return o;};
@@ -6029,13 +6029,13 @@ function applyTune(engine,startTime,durationSec,np,callOrig){
    lfo.connect(lg);targets.forEach(s=>{try{lg.connect(s.detune);}catch(e){}});
    lfo.start(now);lfo.stop(now+dur+0.1);engine.activeNodes.push(lfo);}
  // HUS noise + breath
- const husAt=i=>clamp(g.hus+g.sweet*0.3+(np.tune.falsetto?20:0)+(np.tune.devoice?55:0)+(sample('HUS',tickAt(i))||0),0,160);
+ const husAt=i=>clamp((g.hus||0)+(g.sweet||0)*0.3+(np.tune.falsetto?20:0)+(np.tune.devoice?40:0)+(sample('HUS',tickAt(i))||0),0,100);
  if(husAt(8)>1||np.tune.breath){const src=oBuf();src.buffer=noiseBuffer(ctx);src.loop=true;
    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=6200;bp.Q.value=0.7;
-   const ng=ctx.createGain();src.connect(bp);bp.connect(ng);ng.connect(input);
+   const ng=ctx.createGain();src.connect(bp);bp.connect(ng);ng.connect(engine.masterGain);
    const bStart=np.tune.breath?Math.max(0,now-0.14):now;
-   if(np.tune.breath){ng.gain.setValueAtTime(0,bStart);ng.gain.linearRampToValueAtTime(0.16,now-0.02);}
-   for(let i=0;i<=N;i++)ng.gain.setValueAtTime(husAt(i)/100*0.10*volBase,at(i));
+   if(np.tune.breath){ng.gain.setValueAtTime(0,bStart);ng.gain.linearRampToValueAtTime(0.045,now-0.02);}
+   for(let i=0;i<=N;i++)ng.gain.setValueAtTime(husAt(i)/100*0.022*volBase,at(i));
    ng.gain.linearRampToValueAtTime(0,now+dur);
    src.start(bStart);src.stop(now+dur+0.05);engine.activeNodes.push(src);}
  return ret;}
